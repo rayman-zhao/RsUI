@@ -3,11 +3,16 @@ import Observation
 import RsFoundation
 import RsUI
 import UWP
+import WinAppSDK
 import WinUI
 import WindowsFoundation
 
 /// SampleApp 演示文案统一走专用表 `SampleApp.xcstrings`；框架字符串仍留在默认 Localizable 表。
 let sampleTrTable = "SampleApp"
+
+/// 构建所用 Swift 工具链版本（与随包分发的运行时 DLL 同源）。
+/// 手工维护：升级工具链后按 `swift --version` 核对更新。
+private let swiftToolchainVersion = "6.4.2"
 
 func tr(_ keyAndValue: String) -> String {
     let text = App.context.tr(keyAndValue, table: sampleTrTable)
@@ -204,6 +209,37 @@ final class SampleModule: @MainActor Module {
         expander.itemsSource = [childA, childB]
 
         return SettingsGroup(title: tr("Settings Controls Demo"), cards: [basicCard, clickableCard, expander])
+    }
+
+    /// About 卡的展开区完全由模块提供；这里演示两种条目：可点击跳转的行，和带链接的说明行。
+    func aboutItems(in context: WindowContext) -> [SettingsCard] {
+        let openPageCard = SettingsCard(
+            headerIconGlyph: "\u{E71B}",
+            header: tr("Open a page from About"),
+            description: tr("Settings cards can navigate: this one opens the Appearance page in this window.")
+        )
+        openPageCard.isClickEnabled = true
+        openPageCard.click.addHandler { _, _ in
+            context.open(URL(string: "rs://\(sampleModuleID)/appearance")!)
+        }
+
+        let links = [
+            ("Windows App SDK \(RuntimeInfo.sdkVersion)", "https://aka.ms/windowsappsdk"),
+            ("WinUI 3", "https://aka.ms/winui"),
+            ("Swift/WinRT", "https://github.com/thebrowsercompany/swift-winrt"),
+            ("Swift \(swiftToolchainVersion)", "https://www.swift.org"),
+        ]
+        let depends = StackPanel()
+        for (text, link) in links {
+            let button = HyperlinkButton()
+            button.content = text
+            button.navigateUri = Uri(link)
+            button.padding = Thickness(left: 0, top: 4, right: 0, bottom: 4)
+            depends.children.append(button)
+        }
+        let dependenciesCard = SettingsCard(header: tr("Dependencies & references"), description: depends)
+
+        return [openPageCard, dependenciesCard]
     }
 
     /// 页面经 `Page.windowContextDidChange` 获得 window context，不从工厂参数注入。

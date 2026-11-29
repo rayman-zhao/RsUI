@@ -15,7 +15,10 @@ public class SettingsExpander: StackPanel, @unchecked Sendable {
         didSet { rebuildItems() }
     }
     public var itemsSource: [SettingsCard]? {
-        didSet { rebuildItems() }
+        didSet {
+            rebuildItems()
+            updateExpandability()
+        }
     }
 
     public var isExpanded: Bool = false {
@@ -32,6 +35,7 @@ public class SettingsExpander: StackPanel, @unchecked Sendable {
     // 保证 isExpanded 与视觉状态最终一致（而不是静默丢弃请求导致失步）。
     private var pendingExpanded: Bool?
     private var outerCard: WinUI.Grid?
+    private var headerCard: SettingsCard?
     private let chevron = ChevronIcon(glyph: "\u{E70D}", expandAngle: 180)
     private let expandedHost: WinUI.StackPanel = {
         let host = WinUI.StackPanel()
@@ -118,13 +122,13 @@ public class SettingsExpander: StackPanel, @unchecked Sendable {
     // MARK: - Setup
 
     private func setup(headerCard: SettingsCard) {
-        headerCard.isClickEnabled = true
+        self.headerCard = headerCard
         headerCard.suppressCardStyling()
-        headerCard.isActionIconVisible = true
         headerCard.click.addHandler { [weak self] _, _ in
             guard let self else { return }
             self.isExpanded = !self.isExpanded
         }
+        updateExpandability()
 
         expandedHost.renderTransform = expandedTransform
         buildExpandedContent()
@@ -162,6 +166,17 @@ public class SettingsExpander: StackPanel, @unchecked Sendable {
         outerCard.borderBrush = Brush.fluentTheme("CardStrokeColorDefaultBrush")
         for item in itemsSource ?? [] {
             item.cardRoot.borderBrush = Brush.fluentTheme("DividerStrokeColorDefaultBrush")
+        }
+    }
+
+    /// 条目可能全部来自模块回调而为空：没有可展开的内容时，头部不可点、不显示箭头。
+    private func updateExpandability() {
+        guard let headerCard else { return }
+        let expandable = !(itemsSource ?? []).isEmpty
+        headerCard.isActionIconVisible = expandable
+        headerCard.isClickEnabled = expandable
+        if !expandable {
+            isExpanded = false
         }
     }
 

@@ -9,6 +9,7 @@ import WinUI
     func navigationViewMenuItems(in context: WindowContext) -> [NavigationViewItemBase]
     func navigationViewFooterMenuItems(in context: WindowContext) -> [NavigationViewItemBase]
     func settingsGroup(in context: WindowContext) -> SettingsGroup?
+    func aboutItems(in context: WindowContext) -> [SettingsCard]
 
     func navigationDidRequest(for url: URL, in context: WindowContext) -> Page?
 }
@@ -29,6 +30,9 @@ extension Module {
     }
     public func settingsGroup(in context: WindowContext) -> SettingsGroup? {
         return nil
+    }
+    public func aboutItems(in context: WindowContext) -> [SettingsCard] {
+        return []
     }
 
     public func navigationDidRequest(for url: URL, in context: WindowContext) -> Page? {

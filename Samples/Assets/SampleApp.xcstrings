@@ -4539,6 +4539,57 @@
           }
         }
       }
+    },
+    "Dependencies & references" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependencies & references"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依赖与引用"
+          }
+        }
+      }
+    },
+    "Open a page from About" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a page from About"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从“关于”打开页面"
+          }
+        }
+      }
+    },
+    "Settings cards can navigate: this one opens the Appearance page in this window." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings cards can navigate: this one opens the Appearance page in this window."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置卡片可以跳转：这一行会在当前窗口打开“外观”页。"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

@@ -361,6 +361,21 @@ func settingsGroup(in context: WindowContext) -> SettingsGroup? {
 }
 ```
 
+#### About items
+
+The About card's header (icon, app name, copyright line, version) is framework-owned; everything in its expanded area comes from modules through `aboutItems(in:)`, appended in module order. The framework contributes no items of its own — with none from any module, the card is simply not expandable. Return `SettingsCard`s: a clickable row sets `isClickEnabled = true` (the chevron follows) and uses the `WindowContext` to open one of your pages; a link list is a `StackPanel` of `HyperlinkButton`s passed as the card's `description`. `SampleModule` shows both kinds, including the dependency links the framework used to hard-code:
+
+```swift
+func aboutItems(in context: WindowContext) -> [SettingsCard] {
+    let feedbackCard = SettingsCard(headerIconGlyph: "\u{E8A7}", header: tr("Send feedback"))
+    feedbackCard.isClickEnabled = true
+    feedbackCard.click.addHandler { _, _ in
+        context.open(URL(string: "rs://\(id)/feedback")!)
+    }
+    return [feedbackCard, dependenciesCard]
+}
+```
+
 ### 7. Localization
 
 Strings live in `.xcstrings` string catalogs bundled via your executable target's `resources: [.process("Assets")]` and are resolved through the public `App.context.tr(_:table:)`. Three kinds of table are in play:

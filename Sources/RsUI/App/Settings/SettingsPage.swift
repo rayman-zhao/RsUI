@@ -1,17 +1,12 @@
 import CppWinRT
 import Foundation
 import RsFoundation
-import WinAppSDK
 import WinUI
 import WindowsFoundation
 
 private func tr(_ keyAndValue: String) -> String {
     return App.context.tr(keyAndValue, table: "SettingsPage")
 }
-
-/// 构建所用 Swift 工具链版本（与随包分发的运行时 DLL 同源）。
-/// 手工维护：升级工具链后按 `swift --version` 核对更新。
-private let swiftToolchainVersion = "6.4.2"
 
 /// 设置页面类，管理主题和语言偏好设置
 class SettingsPage: Page {
@@ -55,12 +50,14 @@ class SettingsPage: Page {
         // 应用名与版权方同窗口标题一样走宿主 app 自备的 "App" 表（键为 productName / groupName）。
         let copyright = tr("copyright").replacingOccurrences(of: "%lld", with: "\(year)")
             .replacingOccurrences(of: "%@", with: App.context.tr(App.context.groupName, table: "App"))
+        // 展开区的条目全部来自模块；一个都没有时 SettingsExpander 不可展开。
+        let aboutItems = App.context.modules.flatMap { $0.aboutItems(in: context) }
         let aboutCard = SettingsExpander(
             App.context.iconPath ?? "",
             App.context.tr(App.context.productName, table: "App"),
             copyright,
             Bundle.main.executableURL?.version ?? "",
-            [dependenciesCard]
+            aboutItems
         )
         mainStackPanel.children.append(SettingsGroup(title: tr("AboutTitle"), cards: [aboutCard], isExpandable: false))
 
@@ -121,36 +118,6 @@ class SettingsPage: Page {
         }
 
         return SettingsCard(headerIconGlyph: "\u{E775}", header: tr("language"), description: tr("languageDescription"), content: combo)
-    }
-
-    private var dependenciesCard: SettingsCard {
-        let wasdk = HyperlinkButton()
-        wasdk.content = "Windows App SDK \(RuntimeInfo.sdkVersion)"
-        wasdk.navigateUri = Uri("https://aka.ms/windowsappsdk")
-        wasdk.padding = WinUI.Thickness(left: 0, top: 4, right: 0, bottom: 4)
-
-        let winui = HyperlinkButton()
-        winui.content = "WinUI 3"
-        winui.navigateUri = Uri("https://aka.ms/winui")
-        winui.padding = WinUI.Thickness(left: 0, top: 4, right: 0, bottom: 4)
-
-        let winrt = HyperlinkButton()
-        winrt.content = "Swift/WinRT"
-        winrt.navigateUri = Uri("https://github.com/thebrowsercompany/swift-winrt")
-        winrt.padding = WinUI.Thickness(left: 0, top: 4, right: 0, bottom: 4)
-
-        let swift = HyperlinkButton()
-        swift.content = "Swift \(swiftToolchainVersion)"
-        swift.navigateUri = Uri("https://www.swift.org")
-        swift.padding = WinUI.Thickness(left: 0, top: 4, right: 0, bottom: 4)
-
-        let depends = WinUI.StackPanel()
-        depends.children.append(wasdk)
-        depends.children.append(winui)
-        depends.children.append(winrt)
-        depends.children.append(swift)
-
-        return SettingsCard(header: tr("Dependencies & references"), description: depends)
     }
 
     func windowContextDidChange(to context: WindowContext) {
