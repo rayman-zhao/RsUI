@@ -30,6 +30,7 @@ Notable changes to RsUI. Format follows [Keep a Changelog](https://keepachangelo
 
 - All WinUI-subclassed framework classes (24) and the GUI test-host windows (6) restate the inherited `@unchecked Sendable` conformance, clearing every Swift 6 "must restate inherited '@unchecked Sendable' conformance" warning. Downstream apps hit the same warning on their own UI subclasses (class Sendable is never implicit, even `final` without stored properties) — restate `@unchecked Sendable` on each, see the convention note in AGENTS.md (Toolchain Version Note).
 - The `RsUITests` and `PageControlTests` mock pages conform to the current `Page` protocol again (`view` slot, optional `content`); `swift build` and `swift test` had failed since the protocol change.
+- `NavigationView.selectItem(with:)` expands the ancestors of a nested item and lays out before selecting it — WinUI does not expand a parent group when one of its children is selected programmatically, and the child's container only exists once that expansion has been laid out; without both steps the selection indicator was missing after restoring a nested page (or selecting it from a search result). The item lookup now returns the path from the top level; `selectFirstItem()` and `firstItemURL` behave as before.
 
 ## [0.1.0] — 2026-09-21
 

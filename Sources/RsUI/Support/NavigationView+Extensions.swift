@@ -14,7 +14,15 @@ extension NavigationView {
     public func selectItem(with url: URL) {
         if url == SettingsPage.url {
             selectSettingsItem()
-        } else if let item = self.first(where: { item in item.url == url }) {
+        } else if let path = self.path(to: { $0.url == url }), let item = path.last {
+            if path.count > 1 {
+                // WinUI 不因子项被选中而展开其父项；子项的容器要等展开并布局之后才生成，
+                // 先布局再选中，选中指示条才会落到它身上。
+                for ancestor in path.dropLast() {
+                    ancestor.isExpanded = true
+                }
+                try? self.updateLayout()
+            }
             if !item.isSelected {
                 item.isSelected = true
             }
@@ -40,22 +48,29 @@ extension NavigationView {
     }
 
     private func first(where predicate: (NavigationViewItem) -> Bool) -> NavigationViewItem? {
-        return first(where: predicate, in: self.menuItems)
-            ?? first(where: predicate, in: self.footerMenuItems)
+        return path(to: predicate)?.last
     }
 
-    private func first(where predicate: (NavigationViewItem) -> Bool, in items: AnyIVector<Any?>?)
-        -> NavigationViewItem?
-    {
+    /// 自顶层项起、到首个满足条件的项为止的路径。
+    private func path(to predicate: (NavigationViewItem) -> Bool) -> [NavigationViewItem]? {
+        return path(to: predicate, in: self.menuItems)
+            ?? path(to: predicate, in: self.footerMenuItems)
+    }
+
+    private func path(
+        to predicate: (NavigationViewItem) -> Bool, in items: AnyIVector<Any?>?,
+        ancestors: [NavigationViewItem] = []
+    ) -> [NavigationViewItem]? {
         guard let items else { return nil }
 
         for item in items {
-            if let navItem = item as? NavigationViewItem {
-                if predicate(navItem) {
-                    return navItem
-                } else if let subitem = first(where: predicate, in: navItem.menuItems) {
-                    return subitem
-                }
+            guard let navItem = item as? NavigationViewItem else { continue }
+
+            let branch = ancestors + [navItem]
+            if predicate(navItem) {
+                return branch
+            } else if let subpath = path(to: predicate, in: navItem.menuItems, ancestors: branch) {
+                return subpath
             }
         }
         return nil
