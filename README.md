@@ -220,8 +220,8 @@ final class SampleModule: @MainActor Module {
         return [NavigationViewItemSeparator(), header, pickerItem]
     }
 
-    // Optional: a group appended to the built-in Settings page.
-    func settingsGroup() -> SettingsGroup? {
+    // Optional: a group appended to the built-in Settings page (rebuilt on every display).
+    func settingsGroup(in context: WindowContext) -> SettingsGroup? {
         let toggle = ToggleSwitch()
         toggle.isOn = true
         let basicCard = SettingsCard(
@@ -249,7 +249,7 @@ final class SampleModule: @MainActor Module {
 
 ### 3. Implement `Page`s and return them from routing
 
-`Page` is a `@MainActor` protocol with `url` / `title` / `header` (`Any?`, default `nil`) / `content` (`UIElement?`), plus the `view` cache slot the framework manages. Pages never receive the `WindowContext` from the module factory or their own initializer — store it in `windowContextDidChange(to:)`, which is called when the page is attached to a window (before its content is first rendered), again on window changes, and on fullscreen toggles:
+`Page` is a `@MainActor` protocol with `url` / `title` / `header` (`Any?`, default `nil`) / `content` (`UIElement?`), plus the `view` cache slot the framework manages. Pages never receive the `WindowContext` from the module factory or their own initializer — store it in `windowContextDidChange(to:)`, which is called when the page is attached to a window (before its content is first rendered), again on window changes, and on fullscreen toggles. A page that must never show stale state can opt out of view caching: declare `view` as a computed property whose getter returns `nil` (and whose setter does nothing), and the framework rebuilds it through `makeView()` on every display — the built-in `SettingsPage` does this:
 
 ```swift
 import Foundation
@@ -349,10 +349,10 @@ App.context.openNewWindow(with: someURL, forceMinimalMode: true)
 
 ### 6. Contribute settings
 
-Return a `SettingsGroup` from `settingsGroup()` — you construct the group yourself, so its `isExpandable` / `isExpanded` init parameters decide whether the group can be toggled and how it starts. The built-in `SettingsPage` (`rs://ui/settings`) appends every module's group as-is:
+Return a `SettingsGroup` from `settingsGroup(in:)` — you construct the group yourself, so its `isExpandable` / `isExpanded` init parameters decide whether the group can be toggled and how it starts. The hook receives the `WindowContext` of the window showing the Settings page, so a group can navigate (a link to one of your pages, say) without caching a context on its own. The built-in `SettingsPage` (`rs://ui/settings`) appends every module's group as-is and rebuilds itself on every display — Back/Forward included — so build the group from current state each time:
 
 ```swift
-func settingsGroup() -> SettingsGroup? {
+func settingsGroup(in context: WindowContext) -> SettingsGroup? {
     let card = SettingsCard(headerIconGlyph: "\u{E790}",
                             header: tr("Theme"),
                             description: tr("Application color mode."),

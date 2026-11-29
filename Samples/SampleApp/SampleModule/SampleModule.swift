@@ -161,7 +161,7 @@ final class SampleModule: @MainActor Module {
         return [NavigationViewItemSeparator(), header, pickerItem]
     }
 
-    func settingsGroup() -> SettingsGroup? {
+    func settingsGroup(in context: WindowContext) -> SettingsGroup? {
         let toggle = ToggleSwitch()
         toggle.isOn = true
         toggle.onContent = tr("On")

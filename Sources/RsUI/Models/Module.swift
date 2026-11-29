@@ -8,7 +8,7 @@ import WinUI
     func titleBarRightHeaderItem(in context: WindowContext) -> UIElement?
     func navigationViewMenuItems(in context: WindowContext) -> [NavigationViewItemBase]
     func navigationViewFooterMenuItems(in context: WindowContext) -> [NavigationViewItemBase]
-    func settingsGroup() -> SettingsGroup?
+    func settingsGroup(in context: WindowContext) -> SettingsGroup?
 
     func navigationDidRequest(for url: URL, in context: WindowContext) -> Page?
 }
@@ -27,7 +27,7 @@ extension Module {
     {
         return []
     }
-    public func settingsGroup() -> SettingsGroup? {
+    public func settingsGroup(in context: WindowContext) -> SettingsGroup? {
         return nil
     }
 

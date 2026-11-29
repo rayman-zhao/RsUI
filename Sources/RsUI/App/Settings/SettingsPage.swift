@@ -17,7 +17,14 @@ private let swiftToolchainVersion = "6.4.2"
 class SettingsPage: Page {
     static let url = URL(string: "rs://ui/settings")!
 
-    var view: WinUI.UIElement?
+    /// 视图不缓存：每次显示都经 content 重新构建，模块分组里随偏好变化的控件状态（如按钮是否可用）
+    /// 取的都是当前值，前进/后退回来也不会停在旧状态。
+    var view: WinUI.UIElement? {
+        get { nil }
+        set {}
+    }
+    /// 经 windowContextDidChange 投递；框架保证首次渲染前投递过，初值是无宿主的退化实例。
+    private var context = WindowContext()
     var url: URL {
         return SettingsPage.url
     }
@@ -38,7 +45,7 @@ class SettingsPage: Page {
 
         // MARK: - 各个模块
         for module in App.context.modules {
-            if let group = module.settingsGroup() {
+            if let group = module.settingsGroup(in: context) {
                 mainStackPanel.children.append(group)
             }
         }
@@ -144,5 +151,9 @@ class SettingsPage: Page {
         depends.children.append(swift)
 
         return SettingsCard(header: tr("Dependencies & references"), description: depends)
+    }
+
+    func windowContextDidChange(to context: WindowContext) {
+        self.context = context
     }
 }
