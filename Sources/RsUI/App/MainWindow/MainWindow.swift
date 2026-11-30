@@ -89,22 +89,41 @@ class MainWindow: NavigationViewWindow, WindowContextHost, @unchecked Sendable {
         ui.forwardButton.click.addHandler { [weak self] _, _ in
             self?.pageControl.goForward()
         }
+        ui.titleBar.backRequested.addHandler { [weak self] _, _ in
+            self?.pageControl.goBack()
+        }
 
         pageControl.pageChanged.addHandler { [weak self] _, page in
             guard let self else { return }
 
+            self.updateNavigationButtons()
+
             if let page {
                 self.ui.navigationView.selectItem(with: page.url)
-                self.ui.backButton.isEnabled = self.pageControl.canGoBack
-                self.ui.forwardButton.isEnabled = self.pageControl.canGoForward
-
                 App.context.route.lastPageURL = page.url
             } else {
-                self.ui.backButton.isEnabled = false
-                self.ui.forwardButton.isEnabled = false
                 self.context.open(self.ui.navigationView.firstItemURL)
             }
         }
+    }
+
+    /// 导航按钮随页面栈更新：自定义的两个只改可用状态；单后退样式用 TitleBar 自带的后退按钮，
+    /// 同上游，能后退才显示。
+    private func updateNavigationButtons() {
+        ui.backButton.isEnabled = pageControl.canGoBack
+        ui.forwardButton.isEnabled = pageControl.canGoForward
+        ui.titleBar.isBackButtonVisible =
+            navigationStyle.buttons == .back && pageControl.canGoBack
+    }
+
+    private func applyNavigationStyle() {
+        updateNavigationOrientation(with: navigationStyle.orientation)
+
+        let customButtons = navigationStyle.buttons == .backAndForward
+        ui.backButton.visibility = customButtons ? .visible : .collapsed
+        ui.forwardButton.visibility = customButtons ? .visible : .collapsed
+
+        updateNavigationButtons()
     }
 
     // MARK: - WindowContextHost protocol
@@ -122,6 +141,13 @@ class MainWindow: NavigationViewWindow, WindowContextHost, @unchecked Sendable {
     }
     func exitFullscreenPage() {
         exitFullscreen()
+    }
+
+    var navigationStyle = NavigationViewStyle() {
+        didSet {
+            guard navigationStyle != oldValue else { return }
+            applyNavigationStyle()
+        }
     }
 
     func open(

@@ -15,6 +15,21 @@ extension NavigationView {
         if url == SettingsPage.url {
             selectSettingsItem()
         } else if let path = self.path(to: { $0.url == url }), let item = path.last {
+            if paneDisplayMode == .top {
+                // 顶部窗格里子项在下拉菜单中，不在选择模型内：选中的是它的顶层项，同原生点选
+                // 下拉里的子项。需要经 SelectedItem——顶层项可能还在溢出菜单里没有容器，改它的
+                // IsSelected 传不到 NavigationView。WinUI 也不会因程序化选中把那一项挪出溢出菜单。
+                selectedItem = path[0]
+                // 取消选中的项会留着“有子项被选中”的标记继续画选中条，每次选中都把它归位。
+                let topLevel: [AnyIVector<Any?>?] = [menuItems, footerMenuItems]
+                for items in topLevel {
+                    guard let items else { continue }
+                    for case let it as NavigationViewItem in items {
+                        it.isChildSelected = path.count > 1 && it === path[0]
+                    }
+                }
+                return
+            }
             if path.count > 1 {
                 // WinUI 不因子项被选中而展开其父项；子项的容器要等展开并布局之后才生成，
                 // 先布局再选中，选中指示条才会落到它身上。

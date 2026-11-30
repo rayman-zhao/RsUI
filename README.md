@@ -69,7 +69,7 @@ The window content is composed bottom-up across four layers:
 Supporting types:
 
 - **`AppContext`** (`@Observable`, `App.context` singleton) — theme (the persisted setting, changed on the Settings page; `auto` follows the system theme — observe the read-only `isThemeDark` for the effective value) / language / `route (AppRoute)` / modules / preferences / localization (`tr`) / `openNewWindow`.
-- **`WindowContext`** (`public struct`) — window-scoped service facade passed into every module/page call. Delegates to a weak `WindowContextHost` (`MainWindow` is the only implementer). Exposes `open(_:mode:)`, `openOrFocus(_:)`, `pickFolder(_:)`, and fullscreen.
+- **`WindowContext`** (`public struct`) — window-scoped service facade passed into every module/page call. Delegates to a weak `WindowContextHost` (`MainWindow` is the only implementer). Exposes `open(_:mode:)`, `openOrFocus(_:)`, `pickFolder(_:)`, fullscreen, and the settable `navigationStyle`.
 - **`NavigationViewWindow` ← `AppearanceWindow` ← `Window`** — the shell. TitleBar + NavigationView + drag Splitter are all XAML-first (one `xamlUI` string, `XamlReader.load`, `findName`); fullscreen lives at this level (`enterFullscreen(for:)` / `exitFullscreen()` on `FullscreenOverlay`).
 
 `PageFrame` and `PageTabView` both conform to the `internal PageControl` protocol — a shared `navigate + render + pageChanged` surface — so the host can treat them polymorphically. See [`AGENTS.md`](./AGENTS.md) for the full composition model and rationale.
@@ -339,6 +339,13 @@ context.pickFolder { path in print("Selected: \(path)") }
 context.enterFullscreen()
 context.exitFullscreen()
 context.isInFullscreen  // Bool
+
+// Navigation style of this window: pane on the left or on top; the title bar's own
+// back button (shown only while a page can be gone back to) or the shell's custom
+// Back and Forward pair. Applied at once, per window, never persisted and not
+// inherited by new windows — re-apply it in navigationViewMenuItems(in:) so every
+// window starts the same way.
+context.navigationStyle = NavigationViewStyle(orientation: .top, buttons: .back)
 
 // Open a brand-new MainWindow at a URL (forceMinimalMode => collapsed nav pane
 // for viewer-style windows; layout won't be persisted back).

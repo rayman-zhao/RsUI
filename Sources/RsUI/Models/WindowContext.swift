@@ -229,6 +229,13 @@ public enum NavigationOpenMode: Sendable {
         host?.exitFullscreenPage()
     }
 
+    /// 这个窗口的导航样式。赋值立即生效，只作用于这一个窗口；框架不持久化，
+    /// 新窗口也不会继承——需要时在 `navigationViewMenuItems(in:)` 里赋一次。
+    public var navigationStyle: NavigationViewStyle {
+        get { host?.navigationStyle ?? NavigationViewStyle() }
+        nonmutating set { host?.navigationStyle = newValue }
+    }
+
     func resolvePage(from url: URL) -> Page? {
         if url == SettingsPage.url {
             return SettingsPage()

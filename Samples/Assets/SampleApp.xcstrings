@@ -409,6 +409,40 @@
         }
       }
     },
+    "Back only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅后退"
+          }
+        }
+      }
+    },
+    "Back and Forward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back and Forward"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后退和前进"
+          }
+        }
+      }
+    },
     "Basic SettingsCard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1293,6 +1327,23 @@
         }
       }
     },
+    "Uses the title bar's own back button; it shows only when there is a page to go back to." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses the title bar's own back button; it shows only when there is a page to go back to."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用标题栏自带的后退按钮，能后退时才显示。"
+          }
+        }
+      }
+    },
     "Host height is 260: the lists split into side-by-side columns instead of scrolling." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1565,6 +1616,23 @@
         }
       }
     },
+    "Left pane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧窗格"
+          }
+        }
+      }
+    },
     "Light" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1578,6 +1646,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浅色"
+          }
+        }
+      }
+    },
+    "Pane on the left or on top; Back only or Back and Forward." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pane on the left or on top; Back only or Back and Forward."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗格在左侧或顶部；仅后退，或后退和前进。"
+          }
+        }
+      }
+    },
+    "Navigation Style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navigation Style"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导航样式"
+          }
+        }
+      }
+    },
+    "Sets context.navigationStyle on this window. Nothing is persisted; the style is per window." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets context.navigationStyle on this window. Nothing is persisted; the style is per window."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置这个窗口的 context.navigationStyle。不持久化，样式只作用于当前窗口。"
+          }
+        }
+      }
+    },
+    "Menu items are laid out horizontally above the content." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu items are laid out horizontally above the content."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单项横排在内容上方。"
           }
         }
       }
@@ -3061,6 +3197,23 @@
         }
       }
     },
+    "Shows the shell's own Back and Forward buttons in the title bar." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the shell's own Back and Forward buttons in the title bar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示窗口壳自定义的后退和前进两个按钮。"
+          }
+        }
+      }
+    },
     "Square" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3265,6 +3418,23 @@
         }
       }
     },
+    "The pane returns to the left; the saved window layout is kept." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pane returns to the left; the saved window layout is kept."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗格回到左侧，已保存的窗口布局保留。"
+          }
+        }
+      }
+    },
     "The projection lets Swift types implement WinRT interfaces: the container factory pools cleared containers in recycleElement and reuses them in getElement (mirroring WinUI's ItemTemplateWrapper + RecyclePool), replacing the former XAML string template." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3448,6 +3618,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ToggleButton——图片即内容"
+          }
+        }
+      }
+    },
+    "Top pane" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顶部窗格"
           }
         }
       }

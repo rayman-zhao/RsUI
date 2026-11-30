@@ -11,6 +11,8 @@ import WinUI
     func enterFullscreenPage()
     func exitFullscreenPage()
 
+    var navigationStyle: NavigationViewStyle { get set }
+
     func open(
         _ page: Page,
         mode: NavigationOpenMode,

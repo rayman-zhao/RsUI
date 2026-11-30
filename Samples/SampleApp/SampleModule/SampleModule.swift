@@ -68,7 +68,7 @@ final class SampleModule: @MainActor Module {
 
         // Action-icon demos: the glyph is hidden until the row is hovered (or focused) and
         // reveals itself like the TabView close button. Each one exercises a different
-        // action surface: theme toggle, new window, and batch tab opening.
+        // action surface: new window and batch tab opening.
         let newWindowActionURL = URL(string: "rs://\(id)/new-window")!
         let batchActionURLs: [URL] = [
             URL(string: "rs://\(id)")!,
@@ -84,6 +84,9 @@ final class SampleModule: @MainActor Module {
                 iconGlyph: "\u{E740}", label: tr("Fullscreen"), url: "rs://\(id)/fullscreen"),
             NavigationViewItem.build(
                 iconGlyph: "\u{ECCD}", label: tr("Navigation Modes"), url: "rs://\(id)/navigation"),
+            NavigationViewItem.build(
+                iconGlyph: "\u{E700}", label: tr("Navigation Style"),
+                url: "rs://\(id)/navigation-style"),
             NavigationViewItem.build(
                 iconGlyph: "\u{E8A7}", label: tr("Open or Focus"), url: "rs://\(id)/openorfocus"),
             NavigationViewItemWithAction(
@@ -246,6 +249,8 @@ final class SampleModule: @MainActor Module {
             return FullscreenPage()
         case "/navigation":
             return NavigationModesPage()
+        case "/navigation-style":
+            return NavigationStylePage()
         case "/openorfocus":
             return OpenOrFocusPage()
         case "/batch-open":

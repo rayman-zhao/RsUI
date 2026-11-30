@@ -63,6 +63,21 @@ class NavigationViewWindow: AppearanceWindow, @unchecked Sendable {
         bindEvents()
     }
 
+    func updateNavigationOrientation(with orientation: NavigationViewStyle.Orientation) {
+        switch orientation {
+        case .top:
+            ui.navigationView.paneDisplayMode = .top
+        case .left:
+            // 已是左侧就不动：查看器窗口的 leftMinimal 也是左侧，不能被拉回自动模式。
+            if ui.navigationView.paneDisplayMode == .top {
+                ui.navigationView.paneDisplayMode = .auto
+            }
+        }
+        // 同上游：顶部窗格时标题栏不再放窗格开关。
+        ui.titleBar.isPaneToggleButtonVisible = orientation == .left
+        updateSplitterVisibility()
+    }
+
     private func setupUI() {
         let loaded: Grid = App.context.requireXaml(withString: xamlUI)
 
@@ -85,7 +100,7 @@ class NavigationViewWindow: AppearanceWindow, @unchecked Sendable {
         // 它计算 margin），XAML 不再重复声明，避免双源漂移。
         ui.splitterBorder.width = splitterState.splitterWidth
         ui.splitterBorder.protectedCursor = try? InputSystemCursor.create(.sizeWestEast)
-        ui.splitterBorder.visibility = paneOpen ? .visible : .collapsed
+        updateSplitterVisibility()
         applyPaneLength(windowLayout.navigationViewOpenPaneLength)
 
         self.content = ui.root
@@ -106,10 +121,10 @@ class NavigationViewWindow: AppearanceWindow, @unchecked Sendable {
             }
         }
         ui.navigationView.paneClosed.addHandler { [weak self] _, _ in
-            self?.ui.splitterBorder.visibility = .collapsed
+            self?.updateSplitterVisibility()
         }
         ui.navigationView.paneOpened.addHandler { [weak self] _, _ in
-            self?.ui.splitterBorder.visibility = .visible
+            self?.updateSplitterVisibility()
         }
 
         bindSplitterEvents()
@@ -169,6 +184,12 @@ class NavigationViewWindow: AppearanceWindow, @unchecked Sendable {
         )
     }
 
+    /// 顶部窗格没有可拖的窗格边栏。
+    private func updateSplitterVisibility() {
+        let shown = ui.navigationView.paneDisplayMode != .top && ui.navigationView.isPaneOpen
+        ui.splitterBorder.visibility = shown ? .visible : .collapsed
+    }
+
     private func bindWindowEvents() {
         self.appearanceChanged.addHandler { [weak self] _ in
             guard let self else { return }
@@ -199,8 +220,11 @@ class NavigationViewWindow: AppearanceWindow, @unchecked Sendable {
             }
 
             guard self.saveWindowLayoutPreferences else { return }
-            self.windowLayout.navigationViewPaneOpen = self.ui.navigationView.isPaneOpen
-            self.windowLayout.navigationViewOpenPaneLength = self.ui.navigationView.openPaneLength
+            // 顶部窗格时读到的窗格状态没有意义，留着原来的左侧布局下次用。
+            if self.ui.navigationView.paneDisplayMode != .top {
+                self.windowLayout.navigationViewPaneOpen = self.ui.navigationView.isPaneOpen
+                self.windowLayout.navigationViewOpenPaneLength = self.ui.navigationView.openPaneLength
+            }
             App.context.preferences.save(windowLayout)
         }
     }
@@ -318,7 +342,8 @@ private var xamlUI: String {
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Row 0: custom TitleBar (registered as window drag region) -->
+        <!-- Row 0: custom TitleBar (registered as window drag region).
+             自带的后退按钮只在单后退样式下由 MainWindow 打开；默认用 Content 里自定义的两个 -->
         <TitleBar Name="TitleBar" Grid.Row="0"
                   IsBackButtonVisible="False"
                   IsPaneToggleButtonVisible="True">

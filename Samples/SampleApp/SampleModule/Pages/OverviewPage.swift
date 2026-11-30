@@ -38,6 +38,12 @@ final class OverviewPage: RsUI.Page {
                 path: "/navigation"
             ),
             makeJumpCard(
+                glyph: "\u{E700}",
+                header: tr("Navigation Style"),
+                description: tr("Pane on the left or on top; Back only or Back and Forward."),
+                path: "/navigation-style"
+            ),
+            makeJumpCard(
                 glyph: "\u{E8A7}",
                 header: tr("Open or Focus"),
                 description: tr(
