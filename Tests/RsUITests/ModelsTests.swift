@@ -20,9 +20,13 @@ struct AppThemeTests {
     }
 
     @Test
-    func undefinedDefaultsToDark() {
-        #expect(AppTheme() == .undefined)
-        #expect(AppTheme.undefined.isDark)
+    func initResolvesToAuto() {
+        #expect(AppTheme() == .auto)
+    }
+
+    @Test
+    func allCasesAreTheSettingsOrder() {
+        #expect(AppTheme.allCases == [.light, .dark, .auto])
     }
 
     @Test

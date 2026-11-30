@@ -39,7 +39,6 @@ open class App: SwiftApplication, @unchecked Sendable {
     }
 
     override open func onLaunched(_ args: WinUI.LaunchActivatedEventArgs) {
-        // Application.current.requestedTheme can be used only start from launch.
         App.context.bootstrapGUI()
         App.context.loadModules(Self.modules)
 

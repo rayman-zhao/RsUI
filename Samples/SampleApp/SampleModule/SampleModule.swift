@@ -107,7 +107,7 @@ final class SampleModule: @MainActor Module {
                 actionGlyph: "\u{E706}",
                 actionTooltip: tr("Toggle light / dark theme"),
                 actionHandler: { _, _ in
-                    App.context.theme = App.context.theme == .dark ? .light : .dark
+                    App.context.theme = App.context.theme.isDark ? .light : .dark
                 }
             ),
             NavigationViewItem.build(

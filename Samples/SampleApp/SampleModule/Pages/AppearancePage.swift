@@ -10,7 +10,7 @@ import WinUI
 @Observable
 final class AppearanceViewModel {
     var isDarkTheme: Bool {
-        get { App.context.theme == .dark }
+        get { App.context.theme.isDark }
         set { App.context.theme = newValue ? .dark : .light }
     }
 

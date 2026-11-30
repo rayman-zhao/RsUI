@@ -8,12 +8,12 @@ import WinUI
 class PageFrame: PageTransitionHost, PageControl, @unchecked Sendable {
     private var model: PageModel
     let windowContext: WindowContext
-    /// 上次渲染时的外观值。`updateAppearance` 在值未变时整体跳过：启动期
+    /// 上次渲染时的外观（有效深浅与语言）。`updateAppearance` 在值未变时整体跳过：启动期
     /// `AppearanceWindow` 的初始发射会对每个窗口触发一次 updateAppearance
     /// (其消费端还承担导航菜单与窗口 chrome 的首次构建，不能跳过发射本身)，
     /// 若外观未变仍整页重建，会无谓释放刚构建的页面控件——对带有挂起原生
     /// 回调（防抖定时器等）的 COM 聚合子类控件是实测崩溃源（0xC0000005）。
-    private var renderedTheme: AppTheme?
+    private var renderedIsDark: Bool?
     private var renderedLanguage: AppLanguage?
 
     init(model: PageModel = PageModel(), windowContext: WindowContext) {
@@ -92,10 +92,10 @@ class PageFrame: PageTransitionHost, PageControl, @unchecked Sendable {
 
     func updateAppearance() {
         guard
-            App.context.theme != renderedTheme
+            App.context.theme.isDark != renderedIsDark
                 || App.context.language != renderedLanguage
         else { return }
-        renderedTheme = App.context.theme
+        renderedIsDark = App.context.theme.isDark
         renderedLanguage = App.context.language
         // 本 model 的页视图缓存清空(其它 tab 的由 PageTabView 清);
         // 懒重建——被再次访问时才 makeView
@@ -138,7 +138,7 @@ class PageFrame: PageTransitionHost, PageControl, @unchecked Sendable {
 
     /// mutate model 后的统一尾部：渲染当前页 + 异步触发 pageChanged。
     private func render(transitionInfo: NavigationTransitionInfo = SuppressNavigationTransitionInfo()) {
-        renderedTheme = App.context.theme
+        renderedIsDark = App.context.theme.isDark
         renderedLanguage = App.context.language
         transition(to: currentView, transitionInfo: transitionInfo)
         Task {

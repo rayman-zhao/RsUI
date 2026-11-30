@@ -76,15 +76,18 @@ class SettingsPage: Page {
         combo.horizontalAlignment = .stretch
         combo.fontSize = 14
         combo.padding = WinUI.Thickness(left: 12, top: 6, right: 12, bottom: 6)
-        combo.itemsSource = single_threaded_vector_inspectable([tr("lightMode"), tr("darkMode")])
-        combo.selectedIndex = App.context.theme.isDark ? Int32(1) : Int32(0)
+        let modes = AppTheme.allCases
+        // 键即 AppTheme 的 raw value（Light / Dark / Auto）。
+        combo.itemsSource = single_threaded_vector_inspectable(modes.map { tr($0.rawValue) })
+        combo.selectedIndex = Int32(modes.firstIndex(of: App.context.theme) ?? 0)
         // ComboBox 无可见文字标签，为 UIA 提供与卡片标题一致的自动化名称。
         try? WinUI.AutomationProperties.setName(combo, tr("theme"))
         combo.selectionChanged.addHandler { sender, _ in
             guard let sender = sender as? ComboBox else { return }
-            guard sender.selectedIndex >= 0 else { return }
+            let index = Int(sender.selectedIndex)
+            guard index >= 0, index < modes.count else { return }
 
-            let theme = sender.selectedIndex == 1 ? AppTheme.dark : AppTheme.light
+            let theme = modes[index]
             if theme != App.context.theme {
                 App.context.theme = theme
             }

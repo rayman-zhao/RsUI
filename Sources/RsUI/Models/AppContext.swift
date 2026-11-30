@@ -21,8 +21,9 @@ public final class AppContext: @unchecked Sendable {
     // 冻结并建出 stray 目录。
     @ObservationIgnored
     public private(set) lazy var supportDirectory: URL = {
-        guard let support = URL.applicationSupportDirectory.ensuringChild(
-            named: "\(groupName)/\(productName)/")
+        guard
+            let support = URL.applicationSupportDirectory.ensuringChild(
+                named: "\(groupName)/\(productName)/")
         else {
             fatalError("AppContext: failed to ensure support directory for \(groupName)/\(productName)")
         }
@@ -47,14 +48,18 @@ public final class AppContext: @unchecked Sendable {
         return Uri("ms-appx://\(relativePath)")
     }()
 
-    public var theme: AppTheme = .undefined {
+    /// 主题设置，持久化的是它：auto 跟随系统，light / dark 固定；有效深浅见 AppTheme.isDark。
+    public var theme: AppTheme = .auto {
         didSet {
-            guard oldValue != theme else { return }
+            // 给 auto 重新赋同一个值也要继续：系统主题变化时靠这一步重新套用，Observation 也因此通知窗口重建。
+            guard oldValue != theme || theme == .auto else { return }
             // mutations happen on the UI thread; the WinRT side is main-actor projected
             MainActor.assumeIsolated {
                 Application.current.requestedTheme = theme.applicationTheme
             }
-            preferences.save(theme)
+            if oldValue != theme {
+                preferences.save(theme)
+            }
         }
     }
     public var language: AppLanguage = .undefined {
@@ -65,6 +70,8 @@ public final class AppContext: @unchecked Sendable {
     }
     public var route = AppRoute()
 
+    @ObservationIgnored
+    internal private(set) lazy var systemThemeObserver = SystemThemeObserver()
     @ObservationIgnored
     internal private(set) var modules: [any Module] = []
 
@@ -82,15 +89,21 @@ public final class AppContext: @unchecked Sendable {
 
     @MainActor func bootstrapGUI() {
         theme = preferences.load(for: AppTheme.self)
-        if case .undefined = theme {
-            theme = (Application.current.requestedTheme == .dark) ? .dark : .light
-        }
         language = preferences.load(for: AppLanguage.self)
         if case .undefined = language {
             language = (ApplicationLanguages.languages.first == "zh-Hans-CN") ? .zh_CN : .en_US
         }
         route = preferences.load(for: AppRoute.self)
         if route.maxHistoryPages < 1 { route.maxHistoryPages = 1 }
+
+        // 设置为 auto 时，系统主题变化要把 theme 重新赋一次同一个值，见 theme 的 didSet。
+        systemThemeObserver.themeChanged.addHandler { [weak self] _ in
+            guard let self else { return }
+
+            if theme == .auto {
+                theme = .auto
+            }
+        }
     }
 
     /// 模块实例由 App 子类在主 actor 上构造后传入（App.modules）——模块

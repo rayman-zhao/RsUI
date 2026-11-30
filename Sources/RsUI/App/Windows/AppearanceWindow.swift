@@ -18,8 +18,9 @@ class AppearanceWindow: Window, @unchecked Sendable {
         // main-actor work and the window is always constructed on the UI thread
         MainActor.assumeIsolated {
             let context = App.context
+            // 看 isDark 而不是 theme 本身：theme 为 auto 时系统主题变化也会改变外观。
             observationTask = startObserving {
-                (context.theme, context.language)
+                (context.theme.isDark, context.language)
             } onChanged: { [weak self] _ in
                 // 防止并发/重入（多窗口下 env Observation 接连触发可能引发 menuItems 的双 parent 错误）
                 // self 已亡 = 观察终点（无 owner 弱引用兜底，返回 true 会让 Task 无限期活着）

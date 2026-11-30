@@ -3,17 +3,17 @@ import RsFoundation
 import WinAppSDK
 import WinUI
 
-public enum AppTheme: String, Sendable, RawPreferenceValue {
-    case undefined
-    case dark = "Dark"
+/// 应用主题设置；没存过设置时的默认值是 auto，跟随系统。
+public enum AppTheme: String, CaseIterable, Sendable, RawPreferenceValue {
     case light = "Light"
+    case dark = "Dark"
     case auto = "Auto"
 
     public var isDark: Bool {
         switch self {
         case .dark: return true
         case .light: return false
-        default: return true
+        case .auto: return App.context.systemThemeObserver.isDark
         }
     }
     var applicationTheme: WinUI.ApplicationTheme {
@@ -27,7 +27,7 @@ public enum AppTheme: String, Sendable, RawPreferenceValue {
     }
 
     public init() {
-        self = .undefined
+        self = .auto
     }
 
     mutating func toggle() {
