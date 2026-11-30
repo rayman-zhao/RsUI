@@ -90,10 +90,8 @@ class PageTabView: Grid, PageControl, @unchecked Sendable {
             guard let item = self.tabView.selectedItem else { return }
             guard let index = self.tabView.tabItems.index(of: item) else { return }
 
-            for i in stride(from: self.tabView.tabItems.count - 1, through: 0, by: -1) {
-                if i != index {
-                    self.tabView.tabItems.removeAt(UInt32(i))
-                }
+            for i in stride(from: self.tabView.tabItems.count - 1, through: 0, by: -1) where i != index {
+                self.tabView.tabItems.removeAt(UInt32(i))
             }
             self.updateStripVisibility()
         }
