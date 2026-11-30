@@ -9,10 +9,8 @@ import WinUI
 /// 不在事件里直接改控件（AGENTS「UI & MVVM Conventions」的示范形态）。
 @Observable
 final class AppearanceViewModel {
-    var isDarkTheme: Bool {
-        get { App.context.theme.isDark }
-        set { App.context.theme = newValue ? .dark : .light }
-    }
+    /// 主题设置在 RsUI 设置页，应用只能读有效深浅。
+    var isThemeDark: Bool { App.context.isThemeDark }
 
     var isChinese: Bool {
         get { App.context.language == .zh_CN }
@@ -39,7 +37,7 @@ final class AppearancePage: RsUI.Page {
         featurePageHeader(
             title: tr("Theme & Language"),
             description: tr(
-                "App.context.theme and App.context.language are @Observable. Setting them rebuilds the chrome of every open window and persists to preferences."
+                "App.context.isThemeDark and App.context.language are @Observable. Any change rebuilds the chrome of every open window."
             )
         )
     }
@@ -48,27 +46,22 @@ final class AppearancePage: RsUI.Page {
         observingTasks.forEach { $0.cancel() }
         observingTasks.removeAll()
 
-        let themeToggle = ToggleSwitch()
-        themeToggle.isOn = viewModel.isDarkTheme
-        themeToggle.onContent = tr("Dark")
-        themeToggle.offContent = tr("Light")
-        themeToggle.toggled.addHandler { [weak viewModel] sender, _ in
-            guard let toggle = sender as? ToggleSwitch, let viewModel else { return }
-            viewModel.isDarkTheme = toggle.isOn
-        }
+        let themeText = TextBlock()
+        themeText.fontSize = 14
+        themeText.text = viewModel.isThemeDark ? tr("Dark") : tr("Light")
         observingTasks.append(
             startObserving { [viewModel] in
-                viewModel.isDarkTheme
+                viewModel.isThemeDark
             } onChanged: { isDark in
-                themeToggle.isOn = isDark
+                themeText.text = isDark ? tr("Dark") : tr("Light")
                 return true
             })
 
         let themeCard = SettingsCard(
             headerIconGlyph: "\u{E771}",
             header: tr("Theme"),
-            description: tr("Sets App.context.theme."),
-            content: themeToggle
+            description: tr("Read-only; pick the theme on the Settings page."),
+            content: themeText
         )
 
         let langToggle = ToggleSwitch()

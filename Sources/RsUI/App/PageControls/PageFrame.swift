@@ -92,10 +92,10 @@ class PageFrame: PageTransitionHost, PageControl, @unchecked Sendable {
 
     func updateAppearance() {
         guard
-            App.context.theme.isDark != renderedIsDark
+            App.context.isThemeDark != renderedIsDark
                 || App.context.language != renderedLanguage
         else { return }
-        renderedIsDark = App.context.theme.isDark
+        renderedIsDark = App.context.isThemeDark
         renderedLanguage = App.context.language
         // 本 model 的页视图缓存清空(其它 tab 的由 PageTabView 清);
         // 懒重建——被再次访问时才 makeView
@@ -138,7 +138,7 @@ class PageFrame: PageTransitionHost, PageControl, @unchecked Sendable {
 
     /// mutate model 后的统一尾部：渲染当前页 + 异步触发 pageChanged。
     private func render(transitionInfo: NavigationTransitionInfo = SuppressNavigationTransitionInfo()) {
-        renderedIsDark = App.context.theme.isDark
+        renderedIsDark = App.context.isThemeDark
         renderedLanguage = App.context.language
         transition(to: currentView, transitionInfo: transitionInfo)
         Task {

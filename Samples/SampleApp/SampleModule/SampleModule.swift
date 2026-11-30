@@ -102,14 +102,8 @@ final class SampleModule: @MainActor Module {
                     App.context.openNewWindow(with: [newWindowActionURL])
                 }
             ),
-            NavigationViewItemWithAction(
-                iconGlyph: "\u{E771}", label: tr("Appearance"), url: "rs://\(id)/appearance",
-                actionGlyph: "\u{E706}",
-                actionTooltip: tr("Toggle light / dark theme"),
-                actionHandler: { _, _ in
-                    App.context.theme = App.context.theme.isDark ? .light : .dark
-                }
-            ),
+            NavigationViewItem.build(
+                iconGlyph: "\u{E771}", label: tr("Appearance"), url: "rs://\(id)/appearance"),
             NavigationViewItem.build(
                 iconGlyph: "\u{E8B7}", label: tr("Picker"), url: "rs://\(id)/picker"),
             NavigationViewItem.build(

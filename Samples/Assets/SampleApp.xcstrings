@@ -239,19 +239,19 @@
         }
       }
     },
-    "App.context.theme and App.context.language are @Observable. Setting them rebuilds the chrome of every open window and persists to preferences." : {
+    "App.context.isThemeDark and App.context.language are @Observable. Any change rebuilds the chrome of every open window." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App.context.theme and App.context.language are @Observable. Setting them rebuilds the chrome of every open window and persists to preferences."
+            "value" : "App.context.isThemeDark and App.context.language are @Observable. Any change rebuilds the chrome of every open window."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App.context.theme 与 App.context.language 均为 @Observable。修改后会重建所有已打开窗口的框架，并持久化到偏好设置。"
+            "value" : "App.context.isThemeDark 与 App.context.language 均为 @Observable。变化后会重建所有已打开窗口的框架。"
           }
         }
       }
@@ -1582,19 +1582,19 @@
         }
       }
     },
-    "Live toggle of App.context.theme and App.context.language." : {
+    "Shows App.context.isThemeDark; toggles App.context.language." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live toggle of App.context.theme and App.context.language."
+            "value" : "Shows App.context.isThemeDark; toggles App.context.language."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "实时切换 App.context.theme 与 App.context.language。"
+            "value" : "展示 App.context.isThemeDark，切换 App.context.language。"
           }
         }
       }
@@ -2976,19 +2976,19 @@
         }
       }
     },
-    "Sets App.context.theme." : {
+    "Read-only; pick the theme on the Settings page." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sets App.context.theme."
+            "value" : "Read-only; pick the theme on the Settings page."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设置 App.context.theme。"
+            "value" : "只读；主题在设置页选择。"
           }
         }
       }
@@ -3431,23 +3431,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切换分组显隐"
-          }
-        }
-      }
-    },
-    "Toggle light / dark theme" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toggle light / dark theme"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在浅色 / 深色主题间切换"
           }
         }
       }

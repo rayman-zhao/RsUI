@@ -5,7 +5,7 @@ final class SystemThemeObserver: @unchecked Sendable {
     /// 系统主题变化时调用，参数为新主题是否为深色。
     var themeChanged = EventHandler<Bool>()
 
-    // 读写都在主线程：写入在 init 末尾的 Task 里，读取来自界面代码（AppTheme.isDark）。
+    // 读写都在主线程：写入在 init 末尾的 Task 里，读取来自 AppContext。
     private(set) var isDark: Bool = false
 
     // UISettings 必须一直被强持有，否则事件不再触发。

@@ -48,20 +48,18 @@ public final class AppContext: @unchecked Sendable {
         return Uri("ms-appx://\(relativePath)")
     }()
 
-    /// 主题设置，持久化的是它：auto 跟随系统，light / dark 固定；有效深浅见 AppTheme.isDark。
-    public var theme: AppTheme = .auto {
+    /// 主题设置，持久化的是它：auto 跟随系统，light / dark 固定。
+    /// 只给 RsUI 设置页改，也不参与观察；应用代码观察 `isThemeDark`。
+    @ObservationIgnored
+    var theme: AppTheme = .auto {
         didSet {
-            // 给 auto 重新赋同一个值也要继续：系统主题变化时靠这一步重新套用，Observation 也因此通知窗口重建。
-            guard oldValue != theme || theme == .auto else { return }
-            // mutations happen on the UI thread; the WinRT side is main-actor projected
-            MainActor.assumeIsolated {
-                Application.current.requestedTheme = theme.applicationTheme
-            }
-            if oldValue != theme {
-                preferences.save(theme)
-            }
+            guard oldValue != theme else { return }
+            applyTheme()
+            preferences.save(theme)
         }
     }
+    /// 有效深浅：界面、Application.RequestedTheme 与窗口重建都看它。
+    public private(set) var isThemeDark = false
     public var language: AppLanguage = .undefined {
         didSet {
             guard oldValue != language else { return }
@@ -89,6 +87,7 @@ public final class AppContext: @unchecked Sendable {
 
     @MainActor func bootstrapGUI() {
         theme = preferences.load(for: AppTheme.self)
+        applyTheme()
         language = preferences.load(for: AppLanguage.self)
         if case .undefined = language {
             language = (ApplicationLanguages.languages.first == "zh-Hans-CN") ? .zh_CN : .en_US
@@ -96,13 +95,20 @@ public final class AppContext: @unchecked Sendable {
         route = preferences.load(for: AppRoute.self)
         if route.maxHistoryPages < 1 { route.maxHistoryPages = 1 }
 
-        // 设置为 auto 时，系统主题变化要把 theme 重新赋一次同一个值，见 theme 的 didSet。
         systemThemeObserver.themeChanged.addHandler { [weak self] _ in
             guard let self else { return }
+            applyTheme()
+        }
+    }
 
-            if theme == .auto {
-                theme = .auto
-            }
+    /// 主题设置与系统主题任一变化都经这里；系统主题只在设置为 auto 时生效。
+    /// RequestedTheme 每次都写：启动时有效深浅可能恰好等于初始值，靠值变化触发会漏掉它，
+    /// 应用就停在 WinUI 默认的跟随系统。
+    private func applyTheme() {
+        isThemeDark = theme == .dark || (theme == .auto && systemThemeObserver.isDark)
+        // mutations happen on the UI thread; the WinRT side is main-actor projected
+        MainActor.assumeIsolated {
+            Application.current.requestedTheme = isThemeDark ? .dark : .light
         }
     }
 

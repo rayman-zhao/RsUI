@@ -138,7 +138,7 @@ public enum NavigationOpenMode: Sendable {
         // theme propagation of the window content tree — after a system theme switch
         // it still resolves the stale theme. Pin the dialog to the host window's
         // current actual theme on every show.
-        dialog.requestedTheme = App.context.theme.elementTheme
+        dialog.requestedTheme = App.context.isThemeDark ? .dark : .light
 
         Task {
             guard let result = try? await dialog.showAsync().get() else { return }

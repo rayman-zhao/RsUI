@@ -68,7 +68,7 @@ The window content is composed bottom-up across four layers:
 
 Supporting types:
 
-- **`AppContext`** (`@Observable`, `App.context` singleton) — theme (`auto` follows the system theme, `isDark` is the effective value) / language / `route (AppRoute)` / modules / preferences / localization (`tr`) / `openNewWindow`.
+- **`AppContext`** (`@Observable`, `App.context` singleton) — theme (the persisted setting, changed on the Settings page; `auto` follows the system theme — observe the read-only `isThemeDark` for the effective value) / language / `route (AppRoute)` / modules / preferences / localization (`tr`) / `openNewWindow`.
 - **`WindowContext`** (`public struct`) — window-scoped service facade passed into every module/page call. Delegates to a weak `WindowContextHost` (`MainWindow` is the only implementer). Exposes `open(_:mode:)`, `openOrFocus(_:)`, `pickFolder(_:)`, and fullscreen.
 - **`NavigationViewWindow` ← `AppearanceWindow` ← `Window`** — the shell. TitleBar + NavigationView + drag Splitter are all XAML-first (one `xamlUI` string, `XamlReader.load`, `findName`); fullscreen lives at this level (`enterFullscreen(for:)` / `exitFullscreen()` on `FullscreenOverlay`).
 

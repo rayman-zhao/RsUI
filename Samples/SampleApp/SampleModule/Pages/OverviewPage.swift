@@ -55,7 +55,7 @@ final class OverviewPage: RsUI.Page {
             makeJumpCard(
                 glyph: "\u{E771}",
                 header: tr("Appearance"),
-                description: tr("Live toggle of App.context.theme and App.context.language."),
+                description: tr("Shows App.context.isThemeDark; toggles App.context.language."),
                 path: "/appearance"
             ),
             makeJumpCard(

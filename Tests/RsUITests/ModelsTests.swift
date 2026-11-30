@@ -8,18 +8,6 @@ import WinUI
 @Suite
 struct AppThemeTests {
     @Test
-    func explicitThemesMapConsistently() {
-        #expect(AppTheme.dark.isDark)
-        #expect(!AppTheme.light.isDark)
-        #expect(AppTheme.dark.applicationTheme == .dark)
-        #expect(AppTheme.light.applicationTheme == .light)
-        #expect(AppTheme.dark.elementTheme == .dark)
-        #expect(AppTheme.light.elementTheme == .light)
-        #expect(AppTheme.dark.titleBarTheme == .dark)
-        #expect(AppTheme.light.titleBarTheme == .light)
-    }
-
-    @Test
     func initResolvesToAuto() {
         #expect(AppTheme() == .auto)
     }
@@ -27,15 +15,6 @@ struct AppThemeTests {
     @Test
     func allCasesAreTheSettingsOrder() {
         #expect(AppTheme.allCases == [.light, .dark, .auto])
-    }
-
-    @Test
-    func toggleSwitchesBetweenDarkAndLight() {
-        var theme = AppTheme.dark
-        theme.toggle()
-        #expect(theme == .light)
-        theme.toggle()
-        #expect(theme == .dark)
     }
 }
 
