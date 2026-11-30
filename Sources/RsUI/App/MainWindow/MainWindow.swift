@@ -92,7 +92,8 @@ class MainWindow: NavigationViewWindow, WindowContextHost, @unchecked Sendable {
         ui.titleBar.backRequested.addHandler { [weak self] _, _ in
             self?.pageControl.goBack()
         }
-
+        // TODO: 鼠标侧键后退 / 前进没做（上游在 RootGrid.PointerPressed 里处理 XButton1 / XButton2）；
+        // 仅后退样式下标题栏没有前进入口。
         pageControl.pageChanged.addHandler { [weak self] _, page in
             guard let self else { return }
 
