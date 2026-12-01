@@ -46,10 +46,13 @@ let GUILinkerSettings: [LinkerSetting] = [
     .unsafeFlags(["-Xlinker", "/SUBSYSTEM:WINDOWS"], .when(configuration: .release)),
     .unsafeFlags(["-Xlinker", "/ENTRY:mainCRTStartup"], .when(configuration: .release)),
     .unsafeFlags(["-Xlinker", "path/to/YourApp.res"]),   // compiled Win32 resources
+    .unsafeFlags(["-Xlinker", "/MANIFEST:EMBED", "-Xlinker", "/MANIFESTINPUT:Path/To/YourApp.exe.manifest"]),
 ]
 ```
 
 Without `/SUBSYSTEM:WINDOWS` a release build flashes a console window; without `mainCRTStartup` the release entry point is wrong. The `.res` carries your icon and version info (compile the `.rc` with `rc.exe`; no regeneration step is automated yet).
+
+**The manifest must declare `<compatibility>` / `<supportedOS>`** (copy `Samples/Assets/Compat.manifest`). Without it Windows runs the process in the legacy compatibility context and the Microsoft Pinyin IME cannot commit a composition in any WinUI text box — the pinyin letters show up, but Space does not convert them. Keep DPI awareness out of an embedded manifest in Debug: `swift-windowsappsdk` sets it through `SetProcessDpiAwareness` under `#if DEBUG`, which fails with `E_ACCESSDENY` once a manifest has already set it; a shipped app can carry DPI in an external `<exe>.manifest` next to the exe instead.
 
 ## 3. Entry point
 

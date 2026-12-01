@@ -8,6 +8,8 @@ let GUILinkerSettings: [LinkerSetting] = [
     // for debug/release
     .unsafeFlags(["-Xlinker", "/ENTRY:mainCRTStartup"], .when(configuration: .release)),
     .unsafeFlags(["-Xlinker", "Samples/Assets/SampleApp.res"]),
+    // 嵌入 supportedOS 声明（输入法需要，原因见清单文件）
+    .unsafeFlags(["-Xlinker", "/MANIFEST:EMBED", "-Xlinker", "/MANIFESTINPUT:Samples/Assets/Compat.manifest"]),
 ]
 
 let package = Package(
