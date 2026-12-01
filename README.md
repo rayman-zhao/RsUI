@@ -244,6 +244,28 @@ final class SampleModule: @MainActor Module {
         default:                 return nil
         }
     }
+
+    // The title-bar search box: suggestions as the user types (choosing one opens
+    // its URL), the groups shown on the framework's results page when Enter is
+    // pressed without choosing, and the explanation shown when nothing was found.
+    func searchSuggestions(for query: String, in context: WindowContext) -> [SearchResult] {
+        pages.filter { $0.title.localizedCaseInsensitiveContains(query) }
+            .map { SearchResult(title: $0.title, url: $0.url) }
+    }
+
+    // Async on purpose: the results page shows what each module returns as soon as
+    // it returns, so do the slow part here with `await`.
+    func searchResults(for query: String, in context: WindowContext) async -> [SearchResultGroup] {
+        [SearchResultGroup(title: tr("Samples"), results: pages
+            .filter { $0.title.localizedCaseInsensitiveContains(query) }
+            .map { SearchResult(title: $0.title, url: $0.url, subtitle: $0.subtitle, imageURL: $0.imageURL) })]
+    }
+
+    // Shown when no module found anything: several modules' views become tabs,
+    // a single one is shown on its own.
+    func searchEmptyView(for query: String, in context: WindowContext) -> SearchEmptyView? {
+        SearchEmptyView(title: tr("Samples"), content: SettingsCard(header: tr("No results found")))
+    }
 }
 ```
 

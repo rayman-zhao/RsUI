@@ -240,6 +240,9 @@ public enum NavigationOpenMode: Sendable {
         if url == SettingsPage.url {
             return SettingsPage()
         }
+        if SearchResultsPage.matches(url) {
+            return SearchResultsPage(url: url)
+        }
 
         for module in App.context.modules {
             if let page = module.navigationDidRequest(for: url, in: self) {

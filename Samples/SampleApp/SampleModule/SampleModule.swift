@@ -239,6 +239,45 @@ final class SampleModule: @MainActor Module {
         return [openPageCard, dependenciesCard]
     }
 
+    // MARK: - 搜索
+
+    // MARK: - 搜索
+
+    /// 搜索演示的索引：导航里各页面的标题（字符串表的 key）与路径。
+    private static let searchablePages: [(title: String, path: String)] = [
+        ("Overview", ""), ("Fullscreen", "/fullscreen"), ("Navigation Modes", "/navigation"),
+        ("Navigation Style", "/navigation-style"), ("Open or Focus", "/openorfocus"),
+        ("Appearance", "/appearance"), ("Picker", "/picker"), ("Viewer", "/viewer"),
+        ("Range Slider", "/range-slider"), ("Cascade Date Picker", "/cascade-date-picker"),
+        ("Annotated ScrollBar", "/annotated-scroll-bar"), ("Toggle Buttons", "/toggle-buttons"),
+        ("Image Toggle Buttons", "/image-toggle-buttons"), ("Image Carousel", "/image-carousel"),
+    ]
+
+    func searchSuggestions(for query: String, in context: WindowContext) -> [SearchResult] {
+        searchSamplePages(query).map { SearchResult(title: $0.title, url: $0.url) }
+    }
+
+    /// 示例页面作为一个分组出现在框架的结果页里。先等一会儿，模拟耗时的搜索，让"正在搜索"的状态看得见。
+    func searchResults(for query: String, in context: WindowContext) async -> [SearchResultGroup] {
+        try? await Task.sleep(for: .milliseconds(800))
+        let results = searchSamplePages(query).map { SearchResult(title: $0.title, url: $0.url) }
+        return results.isEmpty ? [] : [SearchResultGroup(title: tr("Samples"), results: results)]
+    }
+
+    func searchEmptyView(for query: String, in context: WindowContext) -> SearchEmptyView? {
+        SearchEmptyView(
+            title: tr("Samples"),
+            content: SettingsCard(headerIconGlyph: "\u{E721}", header: App.context.tr("No results found")))
+    }
+
+    /// 标题包含搜索词（不分大小写）的页面。
+    private func searchSamplePages(_ query: String) -> [(title: String, url: URL)] {
+        guard !query.isEmpty else { return [] }
+        return Self.searchablePages
+            .map { (title: tr($0.title), url: URL(string: "rs://\(id)\($0.path)")!) }
+            .filter { $0.title.localizedCaseInsensitiveContains(query) }
+    }
+
     /// 页面经 `Page.windowContextDidChange` 获得 window context，不从工厂参数注入。
     func navigationDidRequest(for url: URL, in context: WindowContext) -> RsUI.Page? {
         guard url.host == self.id else { return nil }

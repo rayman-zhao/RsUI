@@ -1,7 +1,9 @@
+import CppWinRT
 import Foundation
 import UWP
 import WinAppSDK
 import WinUI
+import WindowsFoundation
 
 /// 主窗口壳：`NavigationViewWindow` + 一个 `PageControl (PageTabView)` 作为内容容器。
 ///
@@ -11,6 +13,8 @@ import WinUI
 class MainWindow: NavigationViewWindow, WindowContextHost, @unchecked Sendable {
     private lazy var context = WindowContext(host: self)
     private lazy var pageControl: PageControl = PageTabView(windowContext: context)
+    /// 搜索框下拉里当前的建议，与 `searchBox.itemsSource` 的文字一一对应，选中时按文字找回地址。
+    private var searchSuggestions: [SearchResult] = []
 
     // MARK: - Init
 
@@ -89,6 +93,7 @@ class MainWindow: NavigationViewWindow, WindowContextHost, @unchecked Sendable {
         ui.forwardButton.click.addHandler { [weak self] _, _ in
             self?.pageControl.goForward()
         }
+        bindSearchBox()
         ui.titleBar.backRequested.addHandler { [weak self] _, _ in
             self?.pageControl.goBack()
         }
@@ -104,6 +109,34 @@ class MainWindow: NavigationViewWindow, WindowContextHost, @unchecked Sendable {
                 App.context.route.lastPageURL = page.url
             } else {
                 self.context.open(self.ui.navigationView.firstItemURL)
+            }
+        }
+    }
+
+    /// 标题栏搜索框：每输入一次向各模块要建议；选中建议直接打开它的地址，
+    /// 不选建议回车则打开框架的结果页，由它向各模块要分组。
+    private func bindSearchBox() {
+        ui.searchBox.textChanged.addHandler { [weak self] sender, args in
+            guard let self, let sender, args?.reason == .userInput else { return }
+            // 同名的建议只留靠前的一条：选中是按标题找回建议的，重名会打开错的那个。
+            var seen: Set<String> = []
+            self.searchSuggestions = App.context.modules.flatMap {
+                $0.searchSuggestions(for: sender.text, in: self.context)
+            }.filter { seen.insert($0.title).inserted }
+            let titles = self.searchSuggestions.map(\.title)
+            ui.searchBox.itemsSource = single_threaded_vector_inspectable(
+                titles.isEmpty ? [App.context.tr("No results found")] : titles)
+        }
+        ui.searchBox.querySubmitted.addHandler { [weak self] _, args in
+            guard let self, let args else { return }
+            // 装箱的字符串投影拆不回来（裸 IInspectable），经 CppWinRT 的原生解箱取标题。
+            if let chosen = args.chosenSuggestion as? WindowsFoundation.IInspectable,
+                let title = chosen.boxedString,
+                let suggestion = self.searchSuggestions.first(where: { $0.title == title })
+            {
+                self.context.open(suggestion.url)
+            } else if !args.queryText.isEmpty {
+                self.context.open(SearchResultsPage.url(for: args.queryText))
             }
         }
     }

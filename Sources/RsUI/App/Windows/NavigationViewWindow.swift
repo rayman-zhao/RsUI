@@ -129,6 +129,17 @@ class NavigationViewWindow: AppearanceWindow, @unchecked Sendable {
 
         bindSplitterEvents()
         bindWindowEvents()
+
+        // 同 WinUI Gallery：Ctrl+F 聚焦搜索框。
+        let ctrlF = KeyboardAccelerator()
+        ctrlF.key = .f
+        ctrlF.modifiers = .control
+        ctrlF.invoked.addHandler { [weak self] _, args in
+            _ = try? self?.ui.searchBox.focus(FocusState.programmatic)
+            args?.handled = true
+        }
+        ui.searchBox.keyboardAccelerators.append(ctrlF)
+        ui.searchBox.keyboardAcceleratorPlacementMode = .hidden
     }
 
     private func bindSplitterEvents() {
