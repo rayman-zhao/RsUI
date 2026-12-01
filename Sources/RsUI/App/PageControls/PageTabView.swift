@@ -180,9 +180,13 @@ class PageTabView: Grid, PageControl, @unchecked Sendable {
                 if let page = model.currentPage {
                     tabViewItem.header = page.title
                 }
-                // 各 tab 的页视图缓存统一清空,懒重建——否则切回旧 tab
-                // 会看到旧主题/旧语言的缓存视图
-                model.invalidateAllViews()
+                // 非当前 tab 的页视图缓存清空,懒重建——否则切回旧 tab 会看到旧主题/旧语言的缓存视图。
+                // 当前 tab 的归 pageFrame：外观真变了它会在 updateAppearance 里连当前页一起清掉并重挂；
+                // 这里抢先清掉的话，外观其实没变时 frame 直接返回，当前页显示着、view 槽位却是空的
+                // （启动时那次 appearance 事件就是这样，搜索页因此永远停在"搜索中"）。
+                if !pageFrame.displays(model) {
+                    model.invalidateAllViews()
+                }
             }
         }
 

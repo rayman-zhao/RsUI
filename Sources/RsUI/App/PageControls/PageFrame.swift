@@ -36,6 +36,11 @@ class PageFrame: PageTransitionHost, PageControl, @unchecked Sendable {
         render()
     }
 
+    /// 这个 model 是否正由本 frame 显示。`PageTabView` 清各 tab 的视图缓存时据此跳过当前 tab。
+    func displays(_ model: PageModel) -> Bool {
+        model === self.model
+    }
+
     // MARK: - PageControl conformance
 
     var currentPage: Page? { model.currentPage }
