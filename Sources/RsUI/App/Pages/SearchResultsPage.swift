@@ -153,6 +153,7 @@ class SearchResultsPage: Page {
     private func render(_ views: Views) {
         views.pendingBar.visibility = .collapsed
         views.searchingPanel.visibility = .collapsed
+        views.singleHost.visibility = .collapsed
         let groups = model.groups
         if groups.isEmpty {
             if !model.pending.isEmpty {
@@ -163,13 +164,15 @@ class SearchResultsPage: Page {
             filters = []
             empties = App.context.modules.compactMap { $0.searchEmptyView(for: query, in: context) }
             views.grid.visibility = .collapsed
-            views.emptyHost.visibility = .visible
-            views.nav.visibility = .visible
             if empties.count > 1 {
+                views.nav.visibility = .visible
+                views.emptyHost.visibility = .visible
                 rebuildTabs(in: views)
             } else {
-                views.nav.menuItems.clear()
-                views.emptyHost.content = empties.first?.content ?? noResultsText
+                views.nav.visibility = .collapsed
+                views.emptyHost.visibility = .collapsed
+                views.singleHost.content = empties.first?.content ?? noResultsText
+                views.singleHost.visibility = .visible
             }
             return
         }
@@ -278,6 +281,7 @@ private struct Views {
     let pendingBar: ProgressBar
     let searchingPanel: StackPanel
     let emptyHost: ContentPresenter
+    let singleHost: ContentPresenter
 
     init(_ root: Grid) {
         nav = root.requireElement("resultsNavView")
@@ -285,6 +289,7 @@ private struct Views {
         pendingBar = root.requireElement("pendingBar")
         searchingPanel = root.requireElement("searchingPanel")
         emptyHost = root.requireElement("emptyHost")
+        singleHost = root.requireElement("singleHost")
     }
 }
 
@@ -294,9 +299,10 @@ private struct FilterTab {
     let label: String
 }
 
-/// 骨架同 WinUI Gallery 的 SearchResultsPage：NavigationView 顶栏做筛选，内容区里是 GridView（边距 36,24,36,36，
-/// 磁贴间距沿用条目网格的 12）和 empty 说明的宿主，二者按显隐切换——不换 NavigationView.Content，元素离开视觉树
-/// 后按名字就找不到了。等待视图和进度条是上游没有的，叠在同一个根上，按状态显隐。
+/// 骨架同 WinUI Gallery 的 SearchResultsPage：NavigationView 顶栏做筛选，它的内容区里并排放着 GridView（边距
+/// 36,24,36,36，磁贴间距沿用条目网格的 12）和多模块 empty 说明的宿主，二者按显隐切换——不换 NavigationView.Content，
+/// 元素离开视觉树后按名字就找不到了。单个 empty 时 nav 整个收起，说明放在根上的 singleHost。等待视图和进度条
+/// 是上游没有的，叠在同一个根上，按状态显隐。
 private let pageXAML = """
     <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
@@ -323,6 +329,7 @@ private let pageXAML = """
             <ProgressRing IsActive="True" Width="24" Height="24"/>
             <TextBlock x:Name="searchingText" VerticalAlignment="Center" Style="{StaticResource BodyTextBlockStyle}"/>
         </StackPanel>
+        <ContentPresenter x:Name="singleHost" Visibility="Collapsed"/>
     </Grid>
     """
 
