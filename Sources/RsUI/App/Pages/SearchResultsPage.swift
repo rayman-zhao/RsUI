@@ -22,11 +22,10 @@ class SearchResultsPage: Page {
     /// 当前这一轮搜索；重新搜和页面销毁时取消。
     private var searchTask: Task<Void, Never>?
 
-    /// 当前视图里的命名元素，按名字从 view 根上现取，不另存一份：框架清了视图缓存（外观变化）它就是 nil，
-    /// render 什么都不做，旧视图也不会被拖着不释放。
-    private var views: Views? {
-        (view as? Grid).map(Views.init)
-    }
+    /// 当前视图里的命名元素，content 构建时填入，视图重建后重新填。自己持有一份而不从 view 槽位现取：
+    /// 框架清了视图缓存却没重挂时（启动恢复那一次），槽位是空的，页面上显示的还是这份视图，异步到达的结果
+    /// 还得往它上面渲染。
+    private var views: Views?
     /// 筛选栏当前各项，按标题索引；选中项要经 NavigationViewItem 对象设置。
     private var tabItems: [String: NavigationViewItem] = [:]
     /// 筛选栏此刻摆着什么：有分组时是"All"加各模块的分组，全空时是各模块的 empty 说明。
@@ -46,10 +45,7 @@ class SearchResultsPage: Page {
             self?.model.version
         } onChanged: { [weak self] _ in
             guard let self else { return false }
-            // 视图缓存被清、还没重建时没有可渲染的对象，跳过但继续观察。
-            if let views = self.views {
-                self.render(views)
-            }
+            self.render()
             return true
         }
     }
@@ -83,12 +79,12 @@ class SearchResultsPage: Page {
     var content: UIElement? {
         let root: Grid = App.context.requireXamlView(withString: pageXAML)
         let views = Views(root)
+        self.views = views
         let searchingText: TextBlock = root.requireElement("searchingText")
         searchingText.text = tr("Searching…")
         bind(views)
         restartSearch()
-        // view 槽位要等 content 返回后框架才回填，这第一次渲染得用局部变量。
-        render(views)
+        render()
         return root
     }
 
@@ -128,12 +124,12 @@ class SearchResultsPage: Page {
 
     private func bind(_ views: Views) {
         views.nav.selectionChanged.addHandler { [weak self] _, args in
-            guard let self, !self.restoringSelection, let views = self.views,
+            guard let self, !self.restoringSelection,
                 let item = args?.selectedItem as? NavigationViewItem,
                 let tag = item.tag as? HString
             else { return }
             self.selectedTitle = String(hString: tag)
-            self.refreshSelection(views)
+            self.refreshSelection()
         }
         views.grid.itemClick.addHandler { [weak self] _, args in
             guard let self, let tag = (args?.clickedItem as? FrameworkElement)?.tag as? HString,
@@ -150,7 +146,8 @@ class SearchResultsPage: Page {
 
     /// 按状态摆布骨架：有分组 → 筛选栏 + 磁贴，还有模块没返回时顶上一条进度条；都在等 → 等待视图；
     /// 全空 → 各模块的 empty 说明。
-    private func render(_ views: Views) {
+    private func render() {
+        guard let views else { return }
         views.pendingBar.visibility = .collapsed
         views.searchingPanel.visibility = .collapsed
         views.singleHost.visibility = .collapsed
@@ -207,11 +204,12 @@ class SearchResultsPage: Page {
         restoringSelection = true
         views.nav.selectedItem = tabItems[selectedTitle ?? ""]
         restoringSelection = false
-        refreshSelection(views)
+        refreshSelection()
     }
 
     /// 筛选栏选中项对应的内容：分组 → 磁贴；empty → 模块给的说明。
-    private func refreshSelection(_ views: Views) {
+    private func refreshSelection() {
+        guard let views else { return }
         if let filter = filters.first(where: { $0.title == selectedTitle }) {
             views.grid.items.clear()
             for result in filter.results {
