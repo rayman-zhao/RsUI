@@ -103,12 +103,23 @@ class PageFrame: PageTransitionHost, PageControl, @unchecked Sendable {
         redisplay()
     }
 
-    /// 页面形态更新请求(失效+按需重挂一步完成):清该页视图缓存,
-    /// 正在展示才重挂,非当前页无视觉动作待下次展示懒重建
-    func updateView(of page: Page) {
+    /// 页面主动请求重读:清该页视图缓存,正在展示才重挂并重读 url / title,
+    /// 非当前页无视觉动作待下次展示懒重建
+    func update(_ page: Page) {
         page.view = nil
         guard page === currentPage else { return }
         redisplay()
+        updateInfo(of: page)
+    }
+
+    /// 页的 url / title 变了:正在展示才重发 pageChanged,宿主据此重读 tab 标题、
+    /// 导航选中与上次访问地址;栈里的页回到它时 render 本就会重读
+    func updateInfo(of page: Page) {
+        guard page === currentPage else { return }
+        // 与 render() 一致:延后一拍触发
+        Task {
+            pageChanged.invoke(self, currentPage)
+        }
     }
 
     /// NOTE: A page inplace transition will have problem if some UI Elements been referenced in the Page object.

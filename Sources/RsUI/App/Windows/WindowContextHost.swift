@@ -25,6 +25,7 @@ import WinUI
     ) -> Int
     func selectPage(matchingURL url: URL) -> Bool
 
-    /// 页面主动请求重读视图(header/content 形态翻转);按页路由
-    func updateView(of page: Page)
+    /// 页面主动请求重读:重建视图并同步 url / title;按页路由
+    func update(_ page: Page)
+    func updateInfo(of page: Page)
 }

@@ -174,11 +174,20 @@ public enum NavigationOpenMode: Sendable {
         return true
     }
 
-    /// 请求重读指定页视图(header/content 形态翻转后调用,如可选 content 的
-    /// nil 切换——getter 只在视图构建时被读,翻转发生在其后须主动触发。
-    /// 按页路由:清其所属 model 缓存,该页正在展示才重挂,非当前页无视觉动作)
-    public func updateView(of page: Page) {
-        host?.updateView(of: page)
+    /// 页面主动请求重读:重建该页视图,并重读 url / title(同 updateInfo(of:))。
+    /// header/content 形态翻转后调用(如可选 content 的 nil 切换——getter 只在
+    /// 视图构建时被读,翻转发生在其后须主动触发)。重建不便宜:只变了 url / title
+    /// 用 updateInfo(of:)。按页路由:清其所属 model 缓存,该页正在展示才重挂,
+    /// 非当前页无视觉动作
+    public func update(_ page: Page) {
+        host?.update(page)
+    }
+
+    /// 页的 url 或 title 变了(含异步才到的初值)时调用:框架重读——刷新所在 tab 的
+    /// 标题,正在展示则同步导航选中项与 route.lastPageURL。不重建视图。尚未挂到
+    /// 窗口的页不必通知:显示时框架现读
+    public func updateInfo(of page: Page) {
+        host?.updateInfo(of: page)
     }
 
     @discardableResult

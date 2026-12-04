@@ -207,7 +207,11 @@ class MainWindow: NavigationViewWindow, WindowContextHost, @unchecked Sendable {
         return pageControl.selectPage(matchingURL: url)
     }
 
-    func updateView(of page: Page) {
-        pageControl.updateView(of: page)
+    func update(_ page: Page) {
+        pageControl.update(page)
+    }
+
+    func updateInfo(of page: Page) {
+        pageControl.updateInfo(of: page)
     }
 }

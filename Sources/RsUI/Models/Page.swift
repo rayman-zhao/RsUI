@@ -7,11 +7,16 @@ import WinUI
 @MainActor public protocol Page: AnyObject {
     /// 框架持有的视图缓存槽位(nil = 待建):框架发现 nil 时调 makeView
     /// 构建并回填。页勿直接读写——形态更新走
-    /// WindowContext.updateView(of: self)(失效+按需重挂一步完成),
+    /// WindowContext.update(self)(失效+按需重挂一步完成),
     /// 外观失效由框架批量处理
     var view: UIElement? { get set }
 
+    /// 页的可恢复地址:框架按它匹配导航项、为 openOrFocus 去重、持久化上次访问
+    /// (下次启动经它重建本页)。终态要等异步结果时先返回占位路由,定了再调
+    /// WindowContext.updateInfo(of: self)。原地改地址是当前历史条目的重定向,
+    /// 不进历史;要后退能回到上一条目的,开新页
     var url: URL { get }
+    /// tab 标题。未就绪时返回过渡标题(文件名等),真名到了同样调 updateInfo(of:)
     var title: String { get }
     var header: Any? { get }
     /// 模板路径的内容区原料;nil = 仅 header 形态(headerBorder 占满

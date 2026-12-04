@@ -3,7 +3,7 @@ import WinUI
 
 /// 每标签一份的页面栈,仅在 UI 线程被 PageFrame/PageTabView 访问(持有
 /// @MainActor 的 Page),整类隔离令编译器强制这一事实。视图缓存归页自身
-/// (Page.view 槽位),失效与回填由框架经 updateView/currentView 进行
+/// (Page.view 槽位),失效与回填由框架经 update(_:)/currentView 进行
 @MainActor class PageModel {
     var backwardPages: [Page] = []
     var forwardPages: [Page] = []

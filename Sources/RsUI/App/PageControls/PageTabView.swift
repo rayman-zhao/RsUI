@@ -189,8 +189,25 @@ class PageTabView: Grid, PageControl, @unchecked Sendable {
         pageFrame.updateAppearance()
     }
 
-    func updateView(of page: Page) {
-        pageFrame.updateView(of: page)
+    func update(_ page: Page) {
+        pageFrame.update(page)
+        refreshHeader(of: page)
+    }
+
+    func updateInfo(of page: Page) {
+        // 后台 tab 的页不经过 pageChanged,标题只能在这里刷
+        refreshHeader(of: page)
+        pageFrame.updateInfo(of: page)
+    }
+
+    private func refreshHeader(of page: Page) {
+        for item in tabView.tabItems {
+            if let tabViewItem = item as? TabViewItem, let tag = tabViewItem.tag,
+                let model = tag as? PageModel, model.currentPage === page
+            {
+                tabViewItem.header = page.title
+            }
+        }
     }
 
     func updateWindowContext() {
