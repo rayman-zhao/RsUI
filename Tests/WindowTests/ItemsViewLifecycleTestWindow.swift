@@ -123,6 +123,14 @@ final class ItemsViewLifecycleTestWindow: Window, @unchecked Sendable {
     // MARK: - 场景驱动
 
     private func runScenario() {
+        // 未处理的异常会让进程直接 fail-fast，日志里只剩退出码；死前先记下原因
+        if let app = WinUI.Application.current {
+            app.unhandledException.addHandler { _, args in
+                let code = String(UInt32(bitPattern: args?.exception ?? 0), radix: 16)
+                log.error("IVLT: 未处理异常 0x\(code)：\(args?.message ?? "")")
+            }
+        }
+
         let ids = (0..<totalIds).map(String.init)
         testItemsView.setIds(ids)
 
@@ -140,12 +148,14 @@ final class ItemsViewLifecycleTestWindow: Window, @unchecked Sendable {
             log.info(
                 "IVLT: 阶段1 字符串味容器共 \(stringContainers)（含 repeater 停放的已清除容器，两味共有行为）")
 
-            // 阶段2：滚动到中部触发回收
+            // 阶段2：滚动到中部触发回收。首屏后的第一次大幅滚动用即时滚动：带动画时 XAML
+            // 多半报布局循环（0x802B0014，原因未明），之后的动画滚动不触发
             let scrollView = Self.findDescendantScrollView(from: self.testItemsView)
             self.check(scrollView != nil, "阶段2: 未找到内部 ScrollView")
             var scrolled = false
             if let scrollView, scrollView.scrollableHeight > 0 {
-                _ = try? scrollView.scrollTo(0, scrollView.scrollableHeight / 2)
+                _ = try? scrollView.scrollTo(
+                    0, scrollView.scrollableHeight / 2, ScrollingScrollOptions(.disabled, .ignore))
                 scrolled = true
             }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
