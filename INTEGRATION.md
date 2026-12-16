@@ -103,6 +103,10 @@ RsUI is a library: **its user-facing strings are looked up in *your app's* `.xcs
 | `CloseOthers` | tab-strip "close others" button |
 | `Expand or collapse` | `SettingsGroup` expand toggle |
 | `OK` | `WindowContext.showDialog` fallback close button |
+| `No results found` | title-bar search box, when no module has a suggestion |
+| `All`, `Search Results`, `Searching…`, `No results found for “%@”` | the framework's search results page (`rs://ui/search`) |
+
+`ViewerChromeMode`, `ViewerLeftPane` and `ViewerRightPane` are in `Samples/Assets/Localizable.xcstrings` as well, but no code looks them up.
 
 **`SettingsPage.xcstrings` table** — the entire built-in settings page (11 keys: personalization / theme — the item names are looked up by `AppTheme` raw value, keys `Light`, `Dark`, `Auto` / language / about header; the About card's expanded items come from modules and carry their own strings). Copy `Samples/Assets/SettingsPage.xcstrings` from the RsUI repo as your starting point and translate. **If you don't ship this table, the settings page renders in English.**
 
@@ -120,7 +124,7 @@ RsUI is a library: **its user-facing strings are looked up in *your app's* `.xcs
 
 ## 7. Known limitations to code around
 
-- Theme setting only supports dark/light; `.auto` currently resolves to dark (see CHANGELOG).
+- The theme setting is written only by the built-in Settings page, and `AppContext.theme` is package-internal, so an app cannot switch the theme programmatically. `auto` follows the system theme; read the effective value from `AppContext.isThemeDark` instead of comparing the setting.
 - Tab tear-out is disabled; use `App.context.openNewWindow(with:)` for multi-window flows.
 - `PageControl` is internal — build your own host composition if you need `PageFrame`/`PageTabView` outside the provided `MainWindow` shell.
 - GridView marquee selection is O(n) per pointer-move; keep item counts moderate until measured.
