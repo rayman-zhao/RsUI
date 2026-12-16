@@ -12,7 +12,7 @@ let sampleTrTable = "SampleApp"
 
 /// 构建所用 Swift 工具链版本（与随包分发的运行时 DLL 同源）。
 /// 手工维护：升级工具链后按 `swift --version` 核对更新。
-private let swiftToolchainVersion = "6.4.2"
+private let swiftToolchainVersion = "6.4.4"
 
 func tr(_ keyAndValue: String) -> String {
     let text = App.context.tr(keyAndValue, table: sampleTrTable)
