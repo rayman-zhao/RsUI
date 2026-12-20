@@ -4760,6 +4760,176 @@
           }
         }
       }
+    },
+    "Spin Box" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spin Box"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "微调框"
+          }
+        }
+      }
+    },
+    "An integer spin box styled after NumberBox: the value is read-only and changes only through the up/down buttons — no typing, no clear button. Click or hold a button to step; Tab to a button for keyboard: Space/Enter or ↑/↓." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An integer spin box styled after NumberBox: the value is read-only and changes only through the up/down buttons — no typing, no clear button. Click or hold a button to step; Tab to a button for keyboard: Space/Enter or ↑/↓."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仿 NumberBox 样式的整数微调框：数值只读，只能用上下按钮调整——不能输入，也没有清除按钮。点击或按住按钮步进；Tab 到按钮后可用空格/回车或 ↑/↓ 键。"
+          }
+        }
+      }
+    },
+    "Value and events" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value and events"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取值与事件"
+          }
+        }
+      }
+    },
+    "valueChanged fires only when the value really changes (also on programmatic assignment) and carries old and new. The switch shows the disabled look." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "valueChanged fires only when the value really changes (also on programmatic assignment) and carries old and new. The switch shows the disabled look."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有值真正变化时才触发 valueChanged（程序赋值也算），并带上新旧值。开关用于查看禁用态外观。"
+          }
+        }
+      }
+    },
+    "Set to 100" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set to 100"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设为 100"
+          }
+        }
+      }
+    },
+    "Enabled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enabled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用"
+          }
+        }
+      }
+    },
+    "Value:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前值："
+          }
+        }
+      }
+    },
+    "Last change:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last change:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近变化："
+          }
+        }
+      }
+    },
+    "Bounded range and step" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bounded range and step"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有界范围与步长"
+          }
+        }
+      }
+    },
+    "minimum / maximum clamp the value and disable the button at the bound; step is the increment per press (right box: 10). Two boxes fit a 240-wide row." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minimum / maximum clamp the value and disable the button at the bound; step is the increment per press (right box: 10). Two boxes fit a 240-wide row."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minimum / maximum 把值收进范围，到达端点时禁用对应的按钮；step 是每按一次的增量（右框为 10）。两个框并排放得进 240 宽的一行。"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
