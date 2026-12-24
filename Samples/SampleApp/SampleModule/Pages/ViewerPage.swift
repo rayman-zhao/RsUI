@@ -74,6 +74,15 @@ final class ViewerPage: RsUI.Page {
                 let l = TextBlock()
                 l.verticalAlignment = .center
                 l.text = title
+                // 演示 navigateBack：由页面自己回到主面板，等同点击返回键
+                let programmaticBackButton = Button()
+                programmaticBackButton.verticalAlignment = .center
+                programmaticBackButton.content = tr("Programmatic back")
+                let header = StackPanel()
+                header.orientation = .horizontal
+                header.spacing = 8
+                header.children.append(l)
+                header.children.append(programmaticBackButton)
 
                 // 二级页不提供滚动，显示与滚动方式由 client 决定：
                 // 首组演示自滚动控件（ItemsView 自带内部 ScrollView）直接传入，
@@ -107,7 +116,12 @@ final class ViewerPage: RsUI.Page {
                     content = scroller
                 }
 
-                rightPane.navigateTo(label: l, content: content)
+                // 共用面板的调用方靠 secondPageContent 辨认：面板上正是这页时才返回
+                programmaticBackButton.click.addHandler { [weak rightPane] _, _ in
+                    guard rightPane?.secondPageContent === content else { return }
+                    rightPane?.navigateBack()
+                }
+                rightPane.navigateTo(label: header, content: content)
             }
             let card2 = SettingsCard(header: String(format: tr("Group %d Not Clickable"), Int32(i)))
             groups.append(rightPane.append(glyph: "\u{F0E3}", title: title, cards: [card, card2]))

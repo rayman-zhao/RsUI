@@ -1225,6 +1225,23 @@
         }
       }
     },
+    "Programmatic back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmatic back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代码返回"
+          }
+        }
+      }
+    },
     "Group %d Not Clickable" : {
       "extractionState" : "manual",
       "localizations" : {

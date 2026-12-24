@@ -4,6 +4,9 @@ import WindowsFoundation
 
 open class SettingsPanel: WinUI.Grid, @unchecked Sendable {
     public var isMainShown: Bool = true
+    /// 当前显示的二级页内容，即 navigateTo 传入的 content；主面板显示时为 nil。
+    /// 多个调用方共用面板时，用它辨认面板上的是不是自己那页
+    public private(set) var secondPageContent: UIElement?
 
     /// append 登记的 group 信息：头部快捷跳转按钮、当前可见性（setGroup 的目标值）
     /// 与收起时钉住的原始高度（重显时的展开目标）。key 用 ObjectIdentifier——
@@ -64,20 +67,7 @@ open class SettingsPanel: WinUI.Grid, @unchecked Sendable {
             children.append(ui.root)
 
             ui.backButton.click.addHandler { [weak self] _, _ in
-                guard let self else { return }
-                self.isMainShown = true
-
-                ui.backButton.visibility = .collapsed
-                ui.headerPanel.visibility = .visible
-                ui.secondHeaderPanel.visibility = .collapsed
-                ui.mainPanel.visibility = .visible
-                ui.secondPanel.visibility = .collapsed
-
-                ui.secondHeaderPanel.children.clear()
-                ui.secondPanel.children.clear()
-
-                try? ui.mainShownStoryboard.begin()
-                try? ui.secondHiddenStoryboard.begin()
+                self?.navigateBack()
             }
         }
     }
@@ -199,6 +189,7 @@ open class SettingsPanel: WinUI.Grid, @unchecked Sendable {
     /// 自滚动控件（ItemsView/ScrollView 等）可直接传入，普通内容请自行包 ScrollView。
     public func navigateTo(label: UIElement, content: UIElement) {
         isMainShown = false
+        secondPageContent = content
 
         ui.backButton.visibility = .visible
         ui.headerPanel.visibility = .collapsed
@@ -213,6 +204,27 @@ open class SettingsPanel: WinUI.Grid, @unchecked Sendable {
 
         try? ui.mainHiddenStoryboard.begin()
         try? ui.secondShownStoryboard.begin()
+    }
+
+    /// 回到主面板，等同点击返回键——供页面内容自己退回 (例如承载的数据换了，这页不再对得上)。
+    /// 主面板已显示时不做任何事
+    public func navigateBack() {
+        guard !isMainShown else { return }
+
+        isMainShown = true
+        secondPageContent = nil
+
+        ui.backButton.visibility = .collapsed
+        ui.headerPanel.visibility = .visible
+        ui.secondHeaderPanel.visibility = .collapsed
+        ui.mainPanel.visibility = .visible
+        ui.secondPanel.visibility = .collapsed
+
+        ui.secondHeaderPanel.children.clear()
+        ui.secondPanel.children.clear()
+
+        try? ui.mainShownStoryboard.begin()
+        try? ui.secondHiddenStoryboard.begin()
     }
 
 }
