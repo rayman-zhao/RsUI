@@ -127,4 +127,25 @@ import Testing
         #expect(changed)
         #expect(state.value == 31)
     }
+
+    @Test func resetTargetOfferedOnlyWhenResetWouldMoveTheValue() {
+        var state = SpinBoxState(value: 12)
+        // 没设归位值：没有归位按钮
+        #expect(state.resetTarget(nil) == nil)
+        #expect(state.resetTarget(0) == 0)
+        let changed = state.setValue(0)
+        #expect(changed)
+        // 已经在归位值上：不再提供归位
+        #expect(state.resetTarget(0) == nil)
+    }
+
+    @Test func resetTargetClampsToRange() {
+        // 归位值落在范围外：按了只到最近的端点
+        let state = SpinBoxState(value: 5, minimum: 1, maximum: 10)
+        #expect(state.resetTarget(0) == 1)
+        #expect(state.resetTarget(20) == 10)
+        // 值已经停在那个端点上，往范围外归位就没有可动的
+        let atBound = SpinBoxState(value: 1, minimum: 1, maximum: 10)
+        #expect(atBound.resetTarget(0) == nil)
+    }
 }

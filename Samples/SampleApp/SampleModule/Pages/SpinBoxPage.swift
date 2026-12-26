@@ -58,7 +58,7 @@ final class SpinBoxPage: RsUI.Page {
         panel.children.append(
             makeSectionSubtitle(
                 tr(
-                    "valueChanged fires only when the value really changes (also on programmatic assignment) and carries old and new. The switch shows the disabled look."
+                    "valueChanged fires only on real changes (programmatic too) and carries old and new; the value text can be selected and copied. The switch shows the disabled look."
                 )))
         panel.children.append(box)
         panel.children.append(valueReadout)
@@ -79,10 +79,12 @@ final class SpinBoxPage: RsUI.Page {
         return panel
     }
 
-    /// 控件最初的使用场景：两个通道偏移框并排放进 240 宽的一行。
+    /// 控件最初的使用场景：两个通道偏移框并排放进 240 宽的一行；偏移要能一键回 0，两框都开了归位按钮。
     private func makeBoundedPanel() -> WinUI.StackPanel {
         let xBox = SpinBox(minimum: -999, maximum: 999)
         let yBox = SpinBox(minimum: -999, maximum: 999, step: 10)
+        xBox.resetValue = 0
+        yBox.resetValue = 0
         let readout = TextBlock()
 
         let leftColumn = ColumnDefinition()
@@ -106,6 +108,11 @@ final class SpinBoxPage: RsUI.Page {
             makeSectionSubtitle(
                 tr(
                     "minimum / maximum clamp the value and disable the button at the bound; step is the increment per press (right box: 10). Two boxes fit a 240-wide row."
+                )))
+        panel.children.append(
+            makeSectionSubtitle(
+                tr(
+                    "Hover a box or Tab into it: while the value is not 0 a × appears beside the arrows and resets it (resetValue); it is collapsed otherwise, so the box width never changes."
                 )))
         panel.children.append(row)
         panel.children.append(readout)
