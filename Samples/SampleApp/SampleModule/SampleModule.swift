@@ -117,6 +117,8 @@ final class SampleModule: @MainActor Module {
             NavigationViewItem.build(
                 iconGlyph: "\u{E946}", label: tr("Range Slider"), url: "rs://\(id)/range-slider"),
             NavigationViewItem.build(
+                iconGlyph: "\u{E7A1}", label: tr("Histogram"), url: "rs://\(id)/histogram"),
+            NavigationViewItem.build(
                 iconGlyph: "\u{E8EF}", label: tr("Spin Box"), url: "rs://\(id)/spin-box"),
             NavigationViewItem.build(
                 iconGlyph: "\u{E787}", label: tr("Cascade Date Picker"),
@@ -250,7 +252,7 @@ final class SampleModule: @MainActor Module {
         ("Overview", ""), ("Fullscreen", "/fullscreen"), ("Navigation Modes", "/navigation"),
         ("Navigation Style", "/navigation-style"), ("Open or Focus", "/openorfocus"),
         ("Appearance", "/appearance"), ("Picker", "/picker"), ("Viewer", "/viewer"),
-        ("Range Slider", "/range-slider"), ("Spin Box", "/spin-box"),
+        ("Range Slider", "/range-slider"), ("Histogram", "/histogram"), ("Spin Box", "/spin-box"),
         ("Cascade Date Picker", "/cascade-date-picker"),
         ("Annotated ScrollBar", "/annotated-scroll-bar"), ("Toggle Buttons", "/toggle-buttons"),
         ("Image Toggle Buttons", "/image-toggle-buttons"), ("Image Carousel", "/image-carousel"),
@@ -309,6 +311,8 @@ final class SampleModule: @MainActor Module {
             return ViewerPage()
         case "/range-slider":
             return RangeSliderPage()
+        case "/histogram":
+            return HistogramPage()
         case "/spin-box":
             return SpinBoxPage()
         case "/cascade-date-picker":

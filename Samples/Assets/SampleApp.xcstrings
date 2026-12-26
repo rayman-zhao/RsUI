@@ -834,6 +834,23 @@
         }
       }
     },
+    "Curve style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curve style"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲线画法"
+          }
+        }
+      }
+    },
     "Dark" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1123,6 +1140,23 @@
         }
       }
     },
+    "Filled area" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filled area"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填充区域"
+          }
+        }
+      }
+    },
     "Focuses an existing tab if its URL matches, otherwise opens a new one." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1221,6 +1255,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分组 %d"
+          }
+        }
+      }
+    },
+    "High contrast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High contrast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高对比"
+          }
+        }
+      }
+    },
+    "Histogram" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Histogram"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直方图"
+          }
+        }
+      }
+    },
+    "Histogram source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Histogram source"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直方图来源"
+          }
+        }
+      }
+    },
+    "Image contrast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image contrast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像对比度"
+          }
+        }
+      }
+    },
+    "Line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "线条"
+          }
+        }
+      }
+    },
+    "Low contrast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low contrast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低对比"
           }
         }
       }
@@ -1340,6 +1476,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏窗口框架，把当前标签页的内容重新挂载到根级覆盖层。按 Esc 退出。"
+          }
+        }
+      }
+    },
+    "RGB" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RGB"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RGB"
+          }
+        }
+      }
+    },
+    "The bar previews the mapping: tones inside the selection stretch from black to white, tones outside are clipped. The control fills the height it is given (140 here)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bar previews the mapping: tones inside the selection stretch from black to white, tones outside are clipped. The control fills the height it is given (140 here)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "色条预览映射效果：选区内的灰阶拉开为黑到白，选区外的被裁掉。控件充满给定的高度（这里是 140）。"
+          }
+        }
+      }
+    },
+    "An image's tone histogram with two thumbs on its baseline: the selection is its black / white point, curves outside are faded and clipped. Drag a thumb, drag between the thumbs to slide both, click the chart, or press the corner button to auto-set." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An image's tone histogram with two thumbs on its baseline: the selection is its black / white point, curves outside are faded and clipped. Drag a thumb, drag between the thumbs to slide both, click the chart, or press the corner button to auto-set."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像的灰阶直方图，两个滑块骑在它的底边上：选区即黑场 / 白场，选区外的曲线淡显并被裁掉。拖动滑块，在两滑块之间拖动可带着宽度整体平移，点击图表让就近的滑块跳过去，或按角落的按钮自动设定选区。"
+          }
+        }
+      }
+    },
+    "Three channels overlaid in their own colours on one vertical scale; auto contrast uses the sum of the three. showsValues puts the current range in the corner; in a StackPanel the control falls back to its 96 minimum." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Three channels overlaid in their own colours on one vertical scale; auto contrast uses the sum of the three. showsValues puts the current range in the corner; in a StackPanel the control falls back to its 96 minimum."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "三个通道各用本通道的颜色叠在一起，共用一个纵向刻度；自动对比度按三通道计数之和计算。showsValues 把当前选区显示在角落；放在 StackPanel 里时控件回落到 96 的最小高度。"
+          }
+        }
+      }
+    },
+    "Underexposed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Underexposed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偏暗"
           }
         }
       }
