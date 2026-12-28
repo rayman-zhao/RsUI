@@ -9,10 +9,16 @@ import WindowsFoundation
 /// 在越过预算的 bin 内按比例插值。低端尖峰同时被跳过;高端尖峰只剔出总数、走访仍会经过它
 /// (同 QuPath,亮场切片的白底因此留在显示范围内)。总数 `total` 由调用方给 (直方图数据自带的像素数),
 /// 不再对计数求和。
-enum HistogramAutoContrast {
+///
+/// 直方图控件的按钮与 `autoAdjustContrast()` 用的就是它;没有控件、只要算法时 (如一个按钮处理所有通道)
+/// 直接调 `HistogramView.Data.autoRange(domain:saturation:)` 或下面的 `range`。
+public enum HistogramAutoContrast {
+    /// 默认每端允许裁掉的像素比例 (QuPath 默认 0.1%)。
+    public static let defaultSaturation: Double = 0.001
+
     /// 由各 bin 的计数算出显示范围 (两端取整到最近的整数);`saturation` 不在 (0, 1) 内或 `total` 不为正时
     /// 取整个 `domain`。
-    static func range(counts: [Int], total: Int, domain: ClosedRange<Int>, saturation: Double) -> ClosedRange<Int> {
+    public static func range(counts: [Int], total: Int, domain: ClosedRange<Int>, saturation: Double) -> ClosedRange<Int> {
         let binCount = counts.count
         guard binCount > 0, total > 0, saturation > 0, saturation < 1 else { return domain }
 
@@ -103,6 +109,24 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
             case .gray(_, let total), .rgb(_, _, _, let total): total
             }
         }
+
+        /// 有非零计数:才有曲线,自动对比度才可用。
+        public var hasCounts: Bool {
+            channels.contains { $0.contains { $0 > 0 } }
+        }
+
+        /// 按这份计数自动设定显示范围,算法同 `HistogramAutoContrast.range`:RGB 取三通道计数之和,总数相应乘通道数;
+        /// 没有计数时为 nil。
+        public func autoRange(
+            domain: ClosedRange<Int>, saturation: Double = HistogramAutoContrast.defaultSaturation
+        ) -> ClosedRange<Int>? {
+            let channels = self.channels
+            let binCount = channels.map(\.count).min() ?? 0
+            guard binCount > 0, hasCounts else { return nil }
+
+            let counts = (0..<binCount).map { index in channels.reduce(0) { $0 + $1[index] } }
+            return HistogramAutoContrast.range(counts: counts, total: total * channels.count, domain: domain, saturation: saturation)
+        }
     }
 
     /// 曲线画法:填充区域,或 1px 折线。
@@ -188,7 +212,7 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
     }
 
     /// 自动对比度时每端允许裁掉的像素比例 (QuPath 默认 0.1%)。
-    public var autoContrastSaturation: Double = 0.001
+    public var autoContrastSaturation: Double = HistogramAutoContrast.defaultSaturation
 
     private var state: RangeSliderState
 
@@ -321,14 +345,8 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
     /// 按直方图自动设定选区 (自动对比度按钮调用的就是它,按钮隐藏时也可直接调)。RGB 取三通道计数之和,总数相应乘通道数;
     /// 没有计数时什么都不做。
     public func autoAdjustContrast() {
-        let channels = data.channels
-        let binCount = channels.map(\.count).min() ?? 0
-        guard binCount > 0, channels.contains(where: { $0.contains { $0 > 0 } }) else { return }
-
-        let counts = (0..<binCount).map { index in channels.reduce(0) { $0 + $1[index] } }
-        range = HistogramAutoContrast.range(
-            counts: counts, total: data.total * channels.count, domain: minimum...maximum,
-            saturation: autoContrastSaturation)
+        guard let auto = data.autoRange(domain: minimum...maximum, saturation: autoContrastSaturation) else { return }
+        range = auto
     }
 
     // MARK: - UI setup
@@ -551,7 +569,7 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
     }
 
     private func updateAutoButton() {
-        autoButton.isEnabled = data.channels.contains { $0.contains { $0 > 0 } }
+        autoButton.isEnabled = data.hasCounts
     }
 
     /// 左右边距在 XAML 里对称 (4,4,4,0),三种对齐只改对齐方式,隐藏只改可见性。

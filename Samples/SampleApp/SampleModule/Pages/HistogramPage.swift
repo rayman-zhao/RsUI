@@ -222,11 +222,20 @@ final class HistogramPage: RsUI.Page {
         grayButton.content = tr("Deliver gray")
         grayButton.click.addHandler { [weak histogram] _, _ in histogram?.data = Self.sources[1].data }
 
+        // 没有控件按钮的用法:直接拿数据算范围——一个按钮处理多条通道 (Ruslan 的通道页脚) 就走这条
+        let autoButton = Button()
+        autoButton.content = tr("Auto-set from data")
+        autoButton.click.addHandler { [weak histogram] _, _ in
+            guard let histogram, let range = histogram.data.autoRange(domain: 0...255) else { return }
+            histogram.range = range
+        }
+
         let buttons = StackPanel()
         buttons.orientation = .horizontal
         buttons.spacing = 8
         buttons.children.append(rgbButton)
         buttons.children.append(grayButton)
+        buttons.children.append(autoButton)
 
         let panel = StackPanel()
         panel.orientation = .vertical
