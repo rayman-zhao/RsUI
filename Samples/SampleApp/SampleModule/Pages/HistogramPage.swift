@@ -13,7 +13,7 @@ final class HistogramPage: RsUI.Page {
         featurePageHeader(
             title: tr("Histogram"),
             description: tr(
-                "An image's tone histogram with two thumbs on its baseline: the selection is its black / white point, curves outside are faded and clipped. Drag a thumb, drag between the thumbs to slide both, click the chart, or press the corner button to auto-set."
+                "An image's tone histogram with two thumbs on its baseline: the selection is its black / white point, curves outside are faded and clipped. Drag a thumb, drag between the thumbs to slide both, click the chart, or press the auto button (left / centre / right / hidden; hidden by default) to auto-set."
             )
         )
     }
@@ -72,6 +72,14 @@ final class HistogramPage: RsUI.Page {
         ("Blue → Red → Green", [.blue, .red, .green]),
     ]
 
+    /// 自动对比度按钮的位置选项,顺序与 RadioButtons 的下标对应。
+    private static let autoButtonPlacements: [(title: String, placement: HistogramView.AutoButtonPlacement)] = [
+        ("Left", .left),
+        ("Centre", .center),
+        ("Right", .right),
+        ("Hidden", .hidden),
+    ]
+
     // MARK: - Cards
 
     private func makeSingleChannelCard() -> SettingsCard {
@@ -111,6 +119,22 @@ final class HistogramPage: RsUI.Page {
             histogram.curveStyle = (sender as? RadioButtons)?.selectedIndex == 1 ? .line : .area
         }
 
+        // 按钮默认隐藏,这里显式选居中;四种位置实时切换。
+        let placementPicker = RadioButtons()
+        placementPicker.header = tr("Auto button")
+        for entry in Self.autoButtonPlacements {
+            placementPicker.items.append(tr(entry.title))
+        }
+        placementPicker.maxColumns = 4
+        placementPicker.selectedIndex = 1
+        placementPicker.selectionChanged.addHandler { sender, _ in
+            let index = Int((sender as? RadioButtons)?.selectedIndex ?? 0)
+            if Self.autoButtonPlacements.indices.contains(index) {
+                histogram.autoButtonPlacement = Self.autoButtonPlacements[index].placement
+            }
+        }
+        histogram.autoButtonPlacement = .center
+
         let enableToggle = ToggleSwitch()
         enableToggle.header = tr("Enabled")
         enableToggle.isOn = histogram.isEnabled
@@ -124,6 +148,7 @@ final class HistogramPage: RsUI.Page {
         pickers.spacing = 32
         pickers.children.append(sourcePicker)
         pickers.children.append(stylePicker)
+        pickers.children.append(placementPicker)
         pickers.children.append(enableToggle)
 
         let host = Grid()

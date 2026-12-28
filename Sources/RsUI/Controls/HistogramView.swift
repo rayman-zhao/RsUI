@@ -59,7 +59,8 @@ enum HistogramAutoContrast {
 // MARK: - Control
 
 /// 直方图控件:在图像的灰阶直方图上拖黑场 / 白场调对比度。滑块是原生 Slider 的外观,骑在图表底边上;
-/// 选区内的曲线正常显示,选区外的淡显。右上角是自动对比度按钮;控件自己不显示数值,要读数的应用取 `range` 自己画。
+/// 选区内的曲线正常显示,选区外的淡显。自动对比度按钮的位置可选 (左 / 中 / 右 / 隐藏,见 `autoButtonPlacement`,默认隐藏);
+/// 控件自己不显示数值,要读数的应用取 `range` 自己画。
 ///
 /// 控件没有固定尺寸,充满宿主给的空间 (最小 96 高:80 图表 + 16 滑块下半)。
 /// 交互:拖动滑块、拖动两滑块之间 (带着宽度整体平移)、点击图表 (就近滑块跳到点击处)、
@@ -125,6 +126,14 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
         case blue = 2
     }
 
+    /// 自动对比度按钮的位置:图表顶部靠左 / 居中 / 靠右,或隐藏 (隐藏时 `autoAdjustContrast()` 照常可用)。
+    public enum AutoButtonPlacement {
+        case left
+        case center
+        case right
+        case hidden
+    }
+
     /// `valueChanged` 事件的负载。
     public struct Change {
         public let old: ClosedRange<Int>
@@ -166,6 +175,15 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
                 "channelOrder must list each RGB channel exactly once")
             guard oldValue != channelOrder else { return }
             applyChannelOrder()
+        }
+    }
+
+    /// 自动对比度按钮放哪。默认隐藏:直方图两端常有尖峰 (亮场切片的白底堆在最亮端),按钮会压住数据,
+    /// 要不要、放哪由使用方按场景决定。
+    public var autoButtonPlacement: AutoButtonPlacement = .hidden {
+        didSet {
+            guard oldValue != autoButtonPlacement else { return }
+            applyAutoButtonPlacement()
         }
     }
 
@@ -300,7 +318,7 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
 
     // MARK: - Auto contrast
 
-    /// 按直方图自动设定选区 (右上角按钮调用的就是它)。RGB 取三通道计数之和,总数相应乘通道数;
+    /// 按直方图自动设定选区 (自动对比度按钮调用的就是它,按钮隐藏时也可直接调)。RGB 取三通道计数之和,总数相应乘通道数;
     /// 没有计数时什么都不做。
     public func autoAdjustContrast() {
         let channels = data.channels
@@ -342,6 +360,7 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
         horizontalContentAlignment = .stretch
         verticalContentAlignment = .stretch
         applyChartStyle()
+        applyAutoButtonPlacement()
     }
 
     private func makeCurves(in root: Grid, name: String) -> Curves {
@@ -533,6 +552,23 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
 
     private func updateAutoButton() {
         autoButton.isEnabled = data.channels.contains { $0.contains { $0 > 0 } }
+    }
+
+    /// 左右边距在 XAML 里对称 (4,4,4,0),三种对齐只改对齐方式,隐藏只改可见性。
+    private func applyAutoButtonPlacement() {
+        switch autoButtonPlacement {
+        case .left:
+            autoButton.horizontalAlignment = .left
+            autoButton.visibility = .visible
+        case .center:
+            autoButton.horizontalAlignment = .center
+            autoButton.visibility = .visible
+        case .right:
+            autoButton.horizontalAlignment = .right
+            autoButton.visibility = .visible
+        case .hidden:
+            autoButton.visibility = .collapsed
+        }
     }
 
     /// 模板里没有可视状态,禁用态的画刷在这里换 (滑块模板自己的 Disabled 状态只改缩放不变色)。
@@ -818,8 +854,9 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
                        IsTabStop="True" TabIndex="1"
                        AutomationProperties.Name="Upper thumb" />
             </Canvas>
-            <!-- 自动对比度:右上角图标按钮,透明底,悬停 / 按下才显底色 (Subtle* 家族);HighContrast 不写字典,回落平台定义 -->
-            <Button Name="AutoButton" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,4,0"
+            <!-- 自动对比度按钮:位置 (左 / 中 / 右 / 隐藏) 由代码按 autoButtonPlacement 设,默认隐藏;透明底,悬停 / 按下才显底色 (Subtle* 家族);
+                 HighContrast 不写字典,回落平台定义 -->
+            <Button Name="AutoButton" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="4,4,4,0" Visibility="Collapsed"
                     Width="32" Height="32" MinWidth="0" MinHeight="0" Padding="0" BorderThickness="0"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     ToolTipService.ToolTip="{x:Tr Auto contrast}"
