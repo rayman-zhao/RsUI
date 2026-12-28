@@ -138,6 +138,9 @@ public final class HistogramView: ContentControl, @unchecked Sendable {
     public var data: Data {
         didSet {
             guard oldValue != data else { return }
+            // 选区的裁剪矩形只挂在激活的曲线上,激活集 (灰阶 / RGB) 由数据决定:数据晚于布局到达时,
+            // 新激活那组的裁剪还停在初始的空矩形,选区内那层整层被裁掉,只剩淡显层。
+            updateSelectionLayout()
             updateCurves()
             updateAutoButton()
         }

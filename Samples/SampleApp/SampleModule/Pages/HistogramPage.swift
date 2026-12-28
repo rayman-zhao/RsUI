@@ -19,7 +19,9 @@ final class HistogramPage: RsUI.Page {
     }
 
     var content: WinUI.UIElement? {
-        featurePageContent([makeSingleChannelCard(), makeRGBCard(), makeDarkChartCard()])
+        featurePageContent([
+            makeSingleChannelCard(), makeRGBCard(), makeLateDataCard(), makeDarkChartCard(),
+        ])
     }
 
     // MARK: - Synthetic data
@@ -177,6 +179,40 @@ final class HistogramPage: RsUI.Page {
             header: tr("RGB"),
             description: tr(
                 "Auto contrast sums the three channels. Overlap favours the last-drawn channel (channelOrder); the default, blue, green, red, suits H&E slides — red (nuclei vs. eosin) stays on top."
+            ),
+            content: panel)
+        card.contentAlignment = .vertical
+        return card
+    }
+
+    /// 数据晚于布局到达 (Ruslan 的用法:控件随面板先布局,切片打开后直方图才到)。选区的裁剪只挂在激活的
+    /// 曲线上、激活集随数据在灰阶与 RGB 之间切换,数据变化必须一并刷新裁剪,否则新激活那组只剩淡显层。
+    private func makeLateDataCard() -> SettingsCard {
+        let histogram = HistogramView(lowerValue: 24, upperValue: 236)
+
+        let rgbButton = Button()
+        rgbButton.content = tr("Deliver RGB")
+        rgbButton.click.addHandler { [weak histogram] _, _ in histogram?.data = Self.rgbData }
+        let grayButton = Button()
+        grayButton.content = tr("Deliver gray")
+        grayButton.click.addHandler { [weak histogram] _, _ in histogram?.data = Self.sources[1].data }
+
+        let buttons = StackPanel()
+        buttons.orientation = .horizontal
+        buttons.spacing = 8
+        buttons.children.append(rgbButton)
+        buttons.children.append(grayButton)
+
+        let panel = StackPanel()
+        panel.orientation = .vertical
+        panel.children.append(buttons)
+        panel.children.append(histogram)
+
+        let card = SettingsCard(
+            headerIconGlyph: "\u{E790}",
+            header: tr("Data after layout"),
+            description: tr(
+                "Laid out empty first, data arriving on a button: the selection clip lives on the active curves, so a data change refreshes it — solid inside the selection, faded outside."
             ),
             content: panel)
         card.contentAlignment = .vertical
