@@ -528,6 +528,40 @@
         }
       }
     },
+    "Blue → Green → Red (H&E)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue → Green → Red (H&E)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蓝 → 绿 → 红（H&E）"
+          }
+        }
+      }
+    },
+    "Blue → Red → Green" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue → Red → Green"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蓝 → 红 → 绿"
+          }
+        }
+      }
+    },
     "Calls context.enterFullscreen()." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -609,6 +643,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从雪碧图切出的细胞图标"
+          }
+        }
+      }
+    },
+    "Channel order" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Channel order"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通道顺序"
+          }
+        }
+      }
+    },
+    "chartStyle = .dark is the image-viewer look: a rounded black chart box with a white gray curve, always in the dark theme; the track and thumbs sit below the box in the app's colours." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chartStyle = .dark is the image-viewer look: a rounded black chart box with a white gray curve, always in the dark theme; the track and thumbs sit below the box in the app's colours."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chartStyle = .dark 是图像查看器的样子：黑底圆角图表框、白色灰阶曲线，框内一律取深色主题；轨道与滑块在框外，跟随应用主题配色。"
           }
         }
       }
@@ -864,6 +932,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "深色"
+          }
+        }
+      }
+    },
+    "Dark chart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark chart"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色图表"
           }
         }
       }
@@ -1531,19 +1616,19 @@
         }
       }
     },
-    "Three channels overlaid in their own colours on one vertical scale; auto contrast uses the sum of the three. showsValues puts the current range in the corner; in a StackPanel the control falls back to its 96 minimum." : {
+    "Auto contrast sums the three channels. Overlap favours the last-drawn channel (channelOrder); the default, blue, green, red, suits H&E slides — red (nuclei vs. eosin) stays on top." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Three channels overlaid in their own colours on one vertical scale; auto contrast uses the sum of the three. showsValues puts the current range in the corner; in a StackPanel the control falls back to its 96 minimum."
+            "value" : "Auto contrast sums the three channels. Overlap favours the last-drawn channel (channelOrder); the default, blue, green, red, suits H&E slides — red (nuclei vs. eosin) stays on top."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "三个通道各用本通道的颜色叠在一起，共用一个纵向刻度；自动对比度按三通道计数之和计算。showsValues 把当前选区显示在角落；放在 StackPanel 里时控件回落到 96 的最小高度。"
+            "value" : "自动对比度按三个通道之和计算。重叠处偏向后画的通道（channelOrder）；默认的蓝、绿、红适合 H&E 切片——红通道（区分细胞核与伊红）留在最上面。"
           }
         }
       }
@@ -2921,6 +3006,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新抽染色"
+          }
+        }
+      }
+    },
+    "Red → Green → Blue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red → Green → Blue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "红 → 绿 → 蓝"
           }
         }
       }

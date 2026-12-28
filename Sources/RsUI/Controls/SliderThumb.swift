@@ -1,4 +1,4 @@
-/// 原生 Slider 的滑块外观：模板与尺寸，`RangeSlider` 与 `Histogram` 共用。
+/// 原生 Slider 的滑块外观：模板与尺寸，`RangeSlider` 与 `HistogramView` 共用。
 enum SliderThumb {
     /// 官方 SliderHorizontalThumb* 主题资源的数值，Canvas 定位换算用。
     static let size: Double = 18

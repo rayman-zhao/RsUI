@@ -447,7 +447,7 @@ Full conventions (naming, MVVM, event/template naming rules) are in [`AGENTS.md`
 
 ## Testing
 
-- **`swift test`** runs the Swift Testing `@Suite`/`@Test`s in `Tests/RsUITests/` — `PageModelTests` (navigate / goBack / goForward / history limit / clears-forward history), `RangeSliderStateTests`, `HistogramAutoContrastTests`, `ModelsTests` (`AppTheme` / `AppLanguage` / `AppRoute`), `CascadeDatePickerStateTests`, `SpinBoxStateTests`, `ImageCarouselTests` and `StartObservingTests`.
+- **`swift test`** runs the Swift Testing `@Suite`/`@Test`s in `Tests/RsUITests/` — `PageModelTests` (navigate / goBack / goForward / history limit / clears-forward history), `RangeSliderStateTests`, `HistogramAutoContrastTests`, `HistogramDataTests`, `ModelsTests` (`AppTheme` / `AppLanguage` / `AppRoute`), `CascadeDatePickerStateTests`, `SpinBoxStateTests`, `ImageCarouselTests` and `StartObservingTests`.
 - **`swift run PageControlTests`** is a GUI test host launching three windows side-by-side:
   - `PageControlTestWindow(mode: .frame)` — drives a bare `PageFrame` through the `any PageControl` protocol.
   - `PageControlTestWindow(mode: .tabView)` — same host, drives a `PageTabView`; reads `tabCount` to verify strip auto-hide.

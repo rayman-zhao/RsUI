@@ -7,15 +7,19 @@ import WindowsFoundation
 /// 自动对比度,照搬 QuPath `ImageDisplay.autoSetDisplayRange`:两端各允许裁掉 `saturation` 比例的像素。
 /// 边缘 bin 比相邻 bin 大时视为尖峰 (未扫描区、已裁剪的像素),不计入总数;自两端向内累计,
 /// 在越过预算的 bin 内按比例插值。低端尖峰同时被跳过;高端尖峰只剔出总数、走访仍会经过它
-/// (同 QuPath,亮场切片的白底因此留在显示范围内)。
+/// (同 QuPath,亮场切片的白底因此留在显示范围内)。总数 `total` 由调用方给 (直方图数据自带的像素数),
+/// 不再对计数求和。
 enum HistogramAutoContrast {
-    /// 由各 bin 的计数算出显示范围;`saturation` 不在 (0, 1) 内时取整个 `domain`。
-    static func range(counts: [Double], domain: ClosedRange<Double>, saturation: Double) -> ClosedRange<Double> {
+    /// 由各 bin 的计数算出显示范围 (两端取整到最近的整数);`saturation` 不在 (0, 1) 内或 `total` 不为正时
+    /// 取整个 `domain`。
+    static func range(counts: [Int], total: Int, domain: ClosedRange<Int>, saturation: Double) -> ClosedRange<Int> {
         let binCount = counts.count
-        guard binCount > 0, saturation > 0, saturation < 1 else { return domain }
+        guard binCount > 0, total > 0, saturation > 0, saturation < 1 else { return domain }
 
+        let counts = counts.map(Double.init)
+        let domain = Double(domain.lowerBound)...Double(domain.upperBound)
         let binWidth = (domain.upperBound - domain.lowerBound) / Double(binCount)
-        var total = counts.reduce(0, +)
+        var total = Double(total)
         var first = 0
         if binCount > 2 {
             if counts[0] > counts[1] {
@@ -48,24 +52,56 @@ enum HistogramAutoContrast {
             remaining -= counts[index]
         }
         if lower > upper { swap(&lower, &upper) }
-        return lower...upper
+        return Int(lower.rounded())...Int(upper.rounded())
     }
 }
 
 // MARK: - Control
 
 /// 直方图控件:在图像的灰阶直方图上拖黑场 / 白场调对比度。滑块是原生 Slider 的外观,骑在图表底边上;
-/// 选区内的曲线正常显示,选区外的淡显。右上角是自动对比度按钮,可选再显示当前选区 (`showsValues`)。
+/// 选区内的曲线正常显示,选区外的淡显。右上角是自动对比度按钮;控件自己不显示数值,要读数的应用取 `range` 自己画。
 ///
 /// 控件没有固定尺寸,充满宿主给的空间 (最小 96 高:80 图表 + 16 滑块下半)。
 /// 交互:拖动滑块、拖动两滑块之间 (带着宽度整体平移)、点击图表 (就近滑块跳到点击处)、
 /// 键盘 (聚焦滑块后 ←/→ 步进,PageUp/PageDown 大步进,Home/End 到边界)。
-public final class Histogram: ContentControl, @unchecked Sendable {
+public final class HistogramView: ContentControl, @unchecked Sendable {
 
-    /// 直方图数据。每个通道的 bin 沿 `[minimum, maximum]` 等分,计数取非负数、尺度不限。
-    public enum Data: Equatable {
-        case single([Double])
-        case rgb(red: [Double], green: [Double], blue: [Double])
+    /// 直方图数据。每个通道的 bin 沿 `[minimum, maximum]` 等分,计数是各 bin 的数量 (如像素数),
+    /// 非负、尺度不限 (控件按最大值归一化)。`total` 是一个通道的计数所覆盖的总数 (RsSlide 的 `pixelCount`),
+    /// 带着它是为了免得使用方再对计数求和;计数之和可以小于它 (掩膜、子采样),不应大于它。
+    public enum Data: Equatable, Sendable {
+        case gray(counts: [Int], total: Int)
+        case rgb(red: [Int], green: [Int], blue: [Int], total: Int)
+
+        /// 按分量数组构造 (RsSlide `SlideHistogram.counts` 的形态):一个数组是灰阶,三个是 RGB。
+        public init(channelCounts: [[Int]], total: Int) {
+            switch channelCounts.count {
+            case 1:
+                self = .gray(counts: channelCounts[0], total: total)
+            case 3:
+                self = .rgb(red: channelCounts[0], green: channelCounts[1], blue: channelCounts[2], total: total)
+            default:
+                preconditionFailure("A histogram takes one (gray) or three (RGB) count arrays, got \(channelCounts.count)")
+            }
+        }
+
+        /// 各通道的计数数组,暗到亮。
+        var channels: [[Int]] {
+            switch self {
+            case .gray(let counts, _): [counts]
+            case .rgb(let red, let green, let blue, _): [red, green, blue]
+            }
+        }
+
+        /// 还没有数据:没有曲线,自动对比度按钮禁用。`init` 的默认值,控件可以先建、数据后到。
+        public static let empty = Data.gray(counts: [], total: 0)
+
+        /// 一个通道的计数所覆盖的总数。
+        public var total: Int {
+            switch self {
+            case .gray(_, let total), .rgb(_, _, _, let total): total
+            }
+        }
     }
 
     /// 曲线画法:填充区域,或 1px 折线。
@@ -74,15 +110,31 @@ public final class Histogram: ContentControl, @unchecked Sendable {
         case line
     }
 
+    /// 图表的配色:`.theme` 跟随应用主题,图表不带底板;`.dark` 是图像查看器的样子 —— 图表带黑底底板 (只圆顶角,
+    /// 底边直角接轨道)、白色灰阶曲线,框内的数值与按钮按深色主题取色,与应用主题无关。
+    /// 轨道与滑块在框外,两种样式下都跟随应用主题。
+    public enum ChartStyle {
+        case theme
+        case dark
+    }
+
+    /// RGB 的一个通道;`rawValue` 是它在 `Data(channelCounts:total:)` 里的数组下标。
+    public enum Channel: Int, CaseIterable, Sendable {
+        case red = 0
+        case green = 1
+        case blue = 2
+    }
+
     /// `valueChanged` 事件的负载。
     public struct Change {
-        public let old: ClosedRange<Double>
-        public let new: ClosedRange<Double>
+        public let old: ClosedRange<Int>
+        public let new: ClosedRange<Int>
     }
 
     /// 选区变化时触发 (拖动、点击图表、键盘、程序赋值、自动对比度)。
-    public let valueChanged = EventWithArgumentHandler<Histogram, Change>()
+    public let valueChanged = EventWithArgumentHandler<HistogramView, Change>()
 
+    /// 直方图数据,可以先建控件再设置;没有数据 (`Data.empty`) 时没有曲线、自动对比度按钮禁用。
     public var data: Data {
         didSet {
             guard oldValue != data else { return }
@@ -95,52 +147,71 @@ public final class Histogram: ContentControl, @unchecked Sendable {
         didSet { applyCurveStyle() }
     }
 
+    public var chartStyle: ChartStyle = .theme {
+        didSet {
+            guard oldValue != chartStyle else { return }
+            applyChartStyle()
+        }
+    }
+
+    /// RGB 三通道的绘制顺序,靠后的画在上面:曲线是半透明的,重叠处偏向靠后的通道。三个通道各列一次。
+    /// 默认蓝、绿、红,适合 H&E 切片:红通道最能区分细胞核与伊红,画在最上面不被盖住。
+    public var channelOrder: [Channel] = [.blue, .green, .red] {
+        didSet {
+            precondition(
+                channelOrder.count == Channel.allCases.count && Set(channelOrder).count == Channel.allCases.count,
+                "channelOrder must list each RGB channel exactly once")
+            guard oldValue != channelOrder else { return }
+            applyChannelOrder()
+        }
+    }
+
     /// 自动对比度时每端允许裁掉的像素比例 (QuPath 默认 0.1%)。
     public var autoContrastSaturation: Double = 0.001
 
-    /// 右上角 (自动对比度按钮左侧) 是否显示当前选区 `lower – upper`。默认不显示。
-    public var showsValues = false {
-        didSet { valuesText.visibility = showsValues ? .visible : .collapsed }
-    }
-
     private var state: RangeSliderState
 
+    /// 状态沿用 Double 的 `RangeSliderState`:域、步长都是整数,值始终落在网格上,取整只防浮点尾差。
+    private static func intValue(_ value: Double) -> Int {
+        Int(value.rounded())
+    }
+
     /// 当前选区。setter 乱序自动交换、间距不足自动补齐。
-    public var range: ClosedRange<Double> {
-        get { state.range }
-        set { commitStateChange { $0.setRange(lower: newValue.lowerBound, upper: newValue.upperBound) } }
+    public var range: ClosedRange<Int> {
+        get { lowerValue...upperValue }
+        set { commitStateChange { $0.setRange(lower: Double(newValue.lowerBound), upper: Double(newValue.upperBound)) } }
     }
 
-    public var lowerValue: Double {
-        get { state.lowerValue }
-        set { commitStateChange { $0.setLower(newValue) } }
+    public var lowerValue: Int {
+        get { Self.intValue(state.lowerValue) }
+        set { commitStateChange { $0.setLower(Double(newValue)) } }
     }
 
-    public var upperValue: Double {
-        get { state.upperValue }
-        set { commitStateChange { $0.setUpper(newValue) } }
+    public var upperValue: Int {
+        get { Self.intValue(state.upperValue) }
+        set { commitStateChange { $0.setUpper(Double(newValue)) } }
     }
 
-    public var minimum: Double {
-        get { state.minimum }
-        set { commitStateChange { $0.setDomain(minimum: newValue) } }
+    public var minimum: Int {
+        get { Self.intValue(state.minimum) }
+        set { commitStateChange { $0.setDomain(minimum: Double(newValue)) } }
     }
 
-    public var maximum: Double {
-        get { state.maximum }
-        set { commitStateChange { $0.setDomain(maximum: newValue) } }
+    public var maximum: Int {
+        get { Self.intValue(state.maximum) }
+        set { commitStateChange { $0.setDomain(maximum: Double(newValue)) } }
     }
 
-    /// 步进吸附,`0` 表示不吸附。
-    public var stepFrequency: Double {
-        get { state.stepFrequency }
-        set { commitStateChange { $0.setDomain(stepFrequency: newValue) } }
+    /// 步长,小于 1 按 1 计 (整数取值没有更细的步长)。
+    public var stepFrequency: Int {
+        get { Self.intValue(state.stepFrequency) }
+        set { commitStateChange { $0.setDomain(stepFrequency: Double(max(newValue, 1))) } }
     }
 
     /// lower 与 upper 允许的最小间距 (超出域宽时钳制到域宽);`0` 表示两端可以重合。
-    public var minGap: Double {
-        get { state.minGap }
-        set { commitStateChange { $0.setDomain(minGap: newValue) } }
+    public var minGap: Int {
+        get { Self.intValue(state.minGap) }
+        set { commitStateChange { $0.setDomain(minGap: Double(newValue)) } }
     }
 
     private enum Handle {
@@ -161,8 +232,9 @@ public final class Histogram: ContentControl, @unchecked Sendable {
         static let fillDragMinWidth: Double = 8
     }
 
-    /// 一个通道的四条曲线:选区外的填充 / 折线,和裁到选区内的填充 / 折线。
+    /// 一个通道的四条曲线:选区外的填充 / 折线,和裁到选区内的填充 / 折线;连同装它们的整层。
     private struct Curves {
+        let layer: Grid
         let area: Polygon
         let areaInRange: Polygon
         let line: Polyline
@@ -179,10 +251,10 @@ public final class Histogram: ContentControl, @unchecked Sendable {
     private var rgbCurves: [Curves] = []
     private var activeRectangle: Rectangle!
     private var trackBackground: Border!
+    private var chartBackdrop: Border!
     private var lowerThumb: Thumb!
     private var upperThumb: Thumb!
     private var autoButton: Button!
-    private var valuesText: TextBlock!
     /// 两滑块之间的透明 Thumb 命中面:拖动它 = 同步平移 (保持宽度)。
     private var fillDrag: Thumb!
     /// 滑块、选区命中面与自动对比度按钮原生对象的 IUnknown 身份,见 `pressedOnChrome`。
@@ -197,22 +269,22 @@ public final class Histogram: ContentControl, @unchecked Sendable {
     private var fillGrabOffset: Double?
 
     public init(
-        data: Data,
-        minimum: Double = 0,
-        maximum: Double = 255,
-        lowerValue: Double = 0,
-        upperValue: Double = 255,
-        stepFrequency: Double = 1,
-        minGap: Double = 0
+        data: Data = .empty,
+        minimum: Int = 0,
+        maximum: Int = 255,
+        lowerValue: Int = 0,
+        upperValue: Int = 255,
+        stepFrequency: Int = 1,
+        minGap: Int = 0
     ) {
         self.data = data
         state = RangeSliderState(
-            minimum: minimum,
-            maximum: maximum,
-            stepFrequency: stepFrequency,
-            minGap: minGap,
-            lowerValue: lowerValue,
-            upperValue: upperValue)
+            minimum: Double(minimum),
+            maximum: Double(maximum),
+            stepFrequency: Double(max(stepFrequency, 1)),
+            minGap: Double(minGap),
+            lowerValue: Double(lowerValue),
+            upperValue: Double(upperValue))
         super.init()
 
         setupUI()
@@ -225,33 +297,36 @@ public final class Histogram: ContentControl, @unchecked Sendable {
 
     // MARK: - Auto contrast
 
-    /// 按直方图自动设定选区 (右上角按钮调用的就是它)。RGB 取三通道计数之和;没有计数时什么都不做。
+    /// 按直方图自动设定选区 (右上角按钮调用的就是它)。RGB 取三通道计数之和,总数相应乘通道数;
+    /// 没有计数时什么都不做。
     public func autoAdjustContrast() {
-        let channels = channelCounts
+        let channels = data.channels
         let binCount = channels.map(\.count).min() ?? 0
         guard binCount > 0, channels.contains(where: { $0.contains { $0 > 0 } }) else { return }
 
         let counts = (0..<binCount).map { index in channels.reduce(0) { $0 + $1[index] } }
         range = HistogramAutoContrast.range(
-            counts: counts, domain: state.minimum...state.maximum, saturation: autoContrastSaturation)
+            counts: counts, total: data.total * channels.count, domain: minimum...maximum,
+            saturation: autoContrastSaturation)
     }
 
     // MARK: - UI setup
 
     private func setupUI() {
-        let loaded: Grid = App.context.requireXaml(withString: Histogram.xamlUI)
+        let loaded: Grid = App.context.requireXaml(withString: HistogramView.xamlUI)
         root = loaded
         singleGroup = loaded.requireElement("SingleCurves")
         rgbGroup = loaded.requireElement("RgbCurves")
         singleCurves = makeCurves(in: loaded, name: "Single")
         rgbCurves = (0..<3).map { makeCurves(in: loaded, name: "Rgb\($0)") }
+        applyChannelOrder()
         activeRectangle = loaded.requireElement("ActiveRectangle")
         trackBackground = loaded.requireElement("TrackBackground")
+        chartBackdrop = loaded.requireElement("ChartBackdrop")
         lowerThumb = loaded.requireElement("LowerThumb")
         upperThumb = loaded.requireElement("UpperThumb")
         fillDrag = loaded.requireElement("FillDrag")
         autoButton = loaded.requireElement("AutoButton")
-        valuesText = loaded.requireElement("ValuesText")
         chromeIdentities =
             ([lowerThumb, upperThumb, fillDrag, autoButton] as [UIElement]).compactMap(Self.identity(of:))
 
@@ -263,7 +338,7 @@ public final class Histogram: ContentControl, @unchecked Sendable {
         verticalAlignment = .stretch
         horizontalContentAlignment = .stretch
         verticalContentAlignment = .stretch
-        updateEnabledAppearance()
+        applyChartStyle()
     }
 
     private func makeCurves(in root: Grid, name: String) -> Curves {
@@ -274,6 +349,7 @@ public final class Histogram: ContentControl, @unchecked Sendable {
         areaInRange.clip = areaClip
         lineInRange.clip = lineClip
         return Curves(
+            layer: root.requireElement(name),
             area: root.requireElement("\(name)Area"),
             areaInRange: areaInRange,
             line: root.requireElement("\(name)Line"),
@@ -322,15 +398,8 @@ public final class Histogram: ContentControl, @unchecked Sendable {
         }
     }
 
-    private var channelCounts: [[Double]] {
-        switch data {
-        case .single(let bins): [bins]
-        case .rgb(let red, let green, let blue): [red, green, blue]
-        }
-    }
-
     private var activeCurves: [Curves] {
-        if case .single = data { return [singleCurves] }
+        if case .gray = data { return [singleCurves] }
         return rgbCurves
     }
 
@@ -372,15 +441,17 @@ public final class Histogram: ContentControl, @unchecked Sendable {
     private func updateSelectionLayout() {
         let lowerX = thumbX(ofValue: state.lowerValue)
         let upperX = thumbX(ofValue: state.upperValue)
+        // 图表底边即轨道顶边:轨道不压曲线 (轨道半透明,叠在曲线上会透出一条亮边)。
         let baseline = chartHeight
+        let trackCenter = baseline + Metrics.trackHeight / 2
 
         try? Canvas.setLeft(lowerThumb, lowerX)
-        try? Canvas.setTop(lowerThumb, baseline - SliderThumb.size / 2)
+        try? Canvas.setTop(lowerThumb, trackCenter - SliderThumb.size / 2)
         try? Canvas.setLeft(upperThumb, upperX)
-        try? Canvas.setTop(upperThumb, baseline - SliderThumb.size / 2)
+        try? Canvas.setTop(upperThumb, trackCenter - SliderThumb.size / 2)
 
         try? Canvas.setLeft(activeRectangle, lowerX + SliderThumb.size / 2)
-        try? Canvas.setTop(activeRectangle, baseline - Metrics.trackHeight / 2)
+        try? Canvas.setTop(activeRectangle, baseline)
         activeRectangle.width = max(0, upperX - lowerX)
 
         // 图表的原点在自身 Margin 内侧,即滑块行程的起点,与滑块左缘同一坐标系。
@@ -391,18 +462,11 @@ public final class Histogram: ContentControl, @unchecked Sendable {
             curves.lineClip.rect = clip
         }
 
-        // 选区命中面覆盖 [lower 中心, upper 中心],上下各 16;过窄 (两滑块接近重合) 时停用命中。
+        // 选区命中面覆盖 [lower 中心, upper 中心],以轨道为中心上下各 16;过窄 (两滑块接近重合) 时停用命中。
         try? Canvas.setLeft(fillDrag, lowerX + SliderThumb.size / 2)
-        try? Canvas.setTop(fillDrag, baseline - Metrics.bandHeight)
+        try? Canvas.setTop(fillDrag, trackCenter - Metrics.bandHeight)
         fillDrag.width = max(0, upperX - lowerX)
         fillDrag.isHitTestVisible = (upperX - lowerX) >= Metrics.fillDragMinWidth
-
-        valuesText.text = "\(formatValue(state.lowerValue)) – \(formatValue(state.upperValue))"
-    }
-
-    /// 整数不带小数,其余保留两位。
-    private func formatValue(_ value: Double) -> String {
-        value == value.rounded() ? String(format: "%.0f", value) : String(format: "%.2f", value)
     }
 
     // MARK: - Curves
@@ -410,13 +474,13 @@ public final class Histogram: ContentControl, @unchecked Sendable {
     /// 按当前尺寸重画曲线。各通道共用一个纵向刻度 (取各通道的最大计数);折线连过各格的中心,
     /// 格宽时是曲线而不是阶梯,格窄时与阶梯无异。
     private func updateCurves() {
-        let channels = channelCounts
+        let channels = data.channels
         let isSingle = channels.count == 1
         singleGroup.visibility = isSingle ? .visible : .collapsed
         rgbGroup.visibility = isSingle ? .collapsed : .visible
 
         let peak = channels.flatMap { $0 }.max() ?? 0
-        let hasData = peak.isFinite && peak > 0
+        let hasData = peak > 0
         let width = chartWidth
         let height = chartHeight
         for (index, curves) in activeCurves.enumerated() {
@@ -426,7 +490,7 @@ public final class Histogram: ContentControl, @unchecked Sendable {
             for (bin, count) in counts.enumerated() {
                 points.append(WindowsFoundation.Point(
                     x: Float(width * (Double(bin) + 0.5) / Double(counts.count)),
-                    y: Float(height * (1 - min(max(count.isFinite ? count : 0, 0), peak) / peak))))
+                    y: Float(height * (1 - Double(max(count, 0)) / Double(peak)))))
             }
             // 每条曲线各建一份集合:同一个 PointCollection 挂到两个元素上,setter (try!) 直接崩。
             curves.line.points = makePointCollection(points)
@@ -447,6 +511,14 @@ public final class Histogram: ContentControl, @unchecked Sendable {
         return collection
     }
 
+    /// 按 `channelOrder` 重排 RGB 各层 (先清空再依次追加,靠后的在上)。
+    private func applyChannelOrder() {
+        rgbGroup.children.clear()
+        for channel in channelOrder {
+            rgbGroup.children.append(rgbCurves[channel.rawValue].layer)
+        }
+    }
+
     private func applyCurveStyle() {
         for curves in allCurves {
             curves.area.visibility = curveStyle == .area ? .visible : .collapsed
@@ -457,10 +529,11 @@ public final class Histogram: ContentControl, @unchecked Sendable {
     }
 
     private func updateAutoButton() {
-        autoButton.isEnabled = channelCounts.contains { $0.contains { $0 > 0 } }
+        autoButton.isEnabled = data.channels.contains { $0.contains { $0 > 0 } }
     }
 
     /// 模板里没有可视状态,禁用态的画刷在这里换 (滑块模板自己的 Disabled 状态只改缩放不变色)。
+    /// 轨道与滑块在图表框之外、落在宿主表面上,一律取应用主题 (`.dark` 只强制框内取深色)。
     private func updateEnabledAppearance() {
         let suffix = isEnabled ? "" : "Disabled"
         guard
@@ -473,6 +546,30 @@ public final class Histogram: ContentControl, @unchecked Sendable {
         upperThumb.background = thumb
         trackBackground.background = track
         activeRectangle.fill = selection
+    }
+
+    /// `.dark` 把整棵子树切到深色主题字典:框内的曲线、数值、自动对比度按钮随之取深色变体 (设置后立即重解析);
+    /// 框外的轨道与滑块落在宿主表面上,由代码改回应用主题的画刷。
+    private func applyChartStyle() {
+        let isDark = chartStyle == .dark
+        root.requestedTheme = isDark ? .dark : .default
+        chartBackdrop.visibility = isDark ? .visible : .collapsed
+        updateEnabledAppearance()
+        updateThumbOuters()
+    }
+
+    /// 滑块模板的根就是外圈。`.dark` 下外圈换成白色 (上半压在黑底框上,官方深色主题的深灰外圈看不清);
+    /// 外圈与边框的官方画刷都取应用主题 —— 滑块在框外,落在宿主表面上 (浅色宿主上白圈靠边框显形)。
+    private func updateThumbOuters() {
+        let white = SolidColorBrush()
+        white.color = Color.make(rgb: 0xFFFFFF)
+        let ring = Brush.fluentTheme("SliderThumbBorderBrush")
+        for thumb: Thumb in [lowerThumb, upperThumb] {
+            _ = try? thumb.applyTemplate()
+            guard let outer = try? VisualTreeHelper.getChild(thumb, 0) as? Border else { continue }
+            outer.background = chartStyle == .dark ? white : Brush.fluentTheme("SliderOuterThumbBackground")
+            outer.borderBrush = ring
+        }
     }
 
     // MARK: - Pointer interaction
@@ -593,14 +690,13 @@ public final class Histogram: ContentControl, @unchecked Sendable {
             fillGrabOffset = state.lowerValue - pointerValue
         }
         let delta = pointerValue + (fillGrabOffset ?? 0) - state.lowerValue
-        commitStateChange { $0.shiftRaw(by: delta) }
+        // 按整步平移,值始终落在网格上 (整数取值)。
+        commitStateChange { $0.shift(by: delta) }
     }
 
-    /// 松手时对齐到步进网格 (吸附下限、保持宽度)。
     private func handleFillDragCompleted() {
         fillDragging = false
         fillGrabOffset = nil
-        commitStateChange { $0.settleToStep() }
     }
 
     private func nearestHandle(toX x: Double) -> Handle {
@@ -624,8 +720,7 @@ public final class Histogram: ContentControl, @unchecked Sendable {
 
     private func handleKeyDown(_ handle: Handle, _ args: KeyRoutedEventArgs?) {
         guard isEnabled, let args else { return }
-        // 未设置 step 时以 1/100 域宽作为键盘步进。
-        let step = state.stepFrequency > 0 ? state.stepFrequency : max(state.span / 100, 0)
+        let step = state.stepFrequency
 
         switch args.key {
         case VirtualKey.left, VirtualKey.right:
@@ -666,25 +761,40 @@ public final class Histogram: ContentControl, @unchecked Sendable {
             MinHeight="96"
             Background="Transparent">
             <Grid.Resources>
-                \(SliderThumb.xamlStyle)
+                <ResourceDictionary>
+                    <!-- 灰阶曲线画刷跟着 root 的主题字典走:.theme 取应用主题,.dark 强制深色后是白色 -->
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Light">
+                            <SolidColorBrush x:Key="ChartCurveFill" Color="{ThemeResource TextFillColorSecondary}" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Dark">
+                            <SolidColorBrush x:Key="ChartCurveFill" Color="{ThemeResource TextFillColorPrimary}" />
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                    \(SliderThumb.xamlStyle)
+                </ResourceDictionary>
             </Grid.Resources>
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="16" />
             </Grid.RowDefinitions>
+            <!-- 图表底板:.dark 样式下显示 (黑底),只覆盖图表行,到轨道顶边为止;只圆顶角,取 ControlCornerRadius 的 4 -->
+            <Border Name="ChartBackdrop" CornerRadius="4,4,0,0" Background="Black" Visibility="Collapsed" />
             <!-- 图表左右各留半个滑块宽,曲线的横向行程与滑块一致 -->
             <Grid Name="ChartHost" Margin="9,0">
                 <Grid Name="SingleCurves">
-                    \(Histogram.curveXAML(name: "Single", brush: "TextFillColorSecondaryBrush", opacity: 1))
+                    \(HistogramView.curveXAML(name: "Single", color: "{ThemeResource ChartCurveFill}", opacity: 1))
                 </Grid>
+                <!-- RGB 用固定的纯三原色:系统状态色里没有"蓝",SystemFillColorAttentionBrush 其实是系统强调色。
+                     这里的先后只是默认值:叠放次序由代码按 channelOrder 整层重排 -->
                 <Grid Name="RgbCurves">
-                    \(Histogram.curveXAML(name: "Rgb0", brush: "SystemFillColorCriticalBrush", opacity: 0.6))
-                    \(Histogram.curveXAML(name: "Rgb1", brush: "SystemFillColorSuccessBrush", opacity: 0.6))
-                    \(Histogram.curveXAML(name: "Rgb2", brush: "SystemFillColorAttentionBrush", opacity: 0.6))
+                    \(HistogramView.curveXAML(name: "Rgb2", color: "#0000FF", opacity: 0.6))
+                    \(HistogramView.curveXAML(name: "Rgb1", color: "#00FF00", opacity: 0.6))
+                    \(HistogramView.curveXAML(name: "Rgb0", color: "#FF0000", opacity: 0.6))
                 </Grid>
             </Grid>
-            <!-- 轨道压在图表底边上 -->
-            <Border Name="TrackBackground" Height="4" VerticalAlignment="Bottom" Margin="0,0,0,-2"
+            <!-- 轨道贴在图表底边之下,不压曲线 -->
+            <Border Name="TrackBackground" Height="4" VerticalAlignment="Bottom" Margin="0,0,0,-4"
                     CornerRadius="2" Background="{ThemeResource SliderTrackFill}" />
             <Canvas Name="ContainerCanvas" Grid.RowSpan="2" Background="Transparent">
                 <Rectangle Name="ActiveRectangle" Height="4" Fill="{ThemeResource SliderTrackValueFill}" />
@@ -705,47 +815,44 @@ public final class Histogram: ContentControl, @unchecked Sendable {
                        IsTabStop="True" TabIndex="1"
                        AutomationProperties.Name="Upper thumb" />
             </Canvas>
-            <!-- 右上角:当前选区 (showsValues 开关) 与自动对比度按钮 -->
-            <Grid VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,4,0" ColumnDefinitions="Auto,Auto">
-                <TextBlock Name="ValuesText" VerticalAlignment="Center" Margin="0,0,8,0"
-                           Style="{StaticResource CaptionTextBlockStyle}" Visibility="Collapsed" />
-                <!-- 自动对比度:透明底,悬停 / 按下才显底色 (Subtle* 家族);HighContrast 不写字典,回落平台定义 -->
-                <Button Name="AutoButton" Grid.Column="1"
-                        Width="32" Height="32" MinWidth="0" MinHeight="0" Padding="0" BorderThickness="0"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        ToolTipService.ToolTip="{x:Tr Auto contrast}"
-                        AutomationProperties.Name="{x:Tr Auto contrast}">
-                    <Button.Resources>
-                        <ResourceDictionary>
-                            <ResourceDictionary.ThemeDictionaries>
-                                <ResourceDictionary x:Key="Light">
-                                    <SolidColorBrush x:Key="ButtonBackground" Color="{ThemeResource SubtleFillColorTransparent}" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
-                                </ResourceDictionary>
-                                <ResourceDictionary x:Key="Dark">
-                                    <SolidColorBrush x:Key="ButtonBackground" Color="{ThemeResource SubtleFillColorTransparent}" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
-                                    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
-                                </ResourceDictionary>
-                            </ResourceDictionary.ThemeDictionaries>
-                        </ResourceDictionary>
-                    </Button.Resources>
-                    <FontIcon Glyph="&#xF4A5;" FontSize="16" />
-                </Button>
-            </Grid>
+            <!-- 自动对比度:右上角图标按钮,透明底,悬停 / 按下才显底色 (Subtle* 家族);HighContrast 不写字典,回落平台定义 -->
+            <Button Name="AutoButton" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,4,0"
+                    Width="32" Height="32" MinWidth="0" MinHeight="0" Padding="0" BorderThickness="0"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    ToolTipService.ToolTip="{x:Tr Auto contrast}"
+                    AutomationProperties.Name="{x:Tr Auto contrast}">
+                <Button.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Light">
+                                <SolidColorBrush x:Key="ButtonBackground" Color="{ThemeResource SubtleFillColorTransparent}" />
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
+                                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+                            </ResourceDictionary>
+                            <ResourceDictionary x:Key="Dark">
+                                <SolidColorBrush x:Key="ButtonBackground" Color="{ThemeResource SubtleFillColorTransparent}" />
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
+                                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+                            </ResourceDictionary>
+                        </ResourceDictionary.ThemeDictionaries>
+                    </ResourceDictionary>
+                </Button.Resources>
+                <FontIcon Glyph="&#xF4A5;" FontSize="16" />
+            </Button>
         </Grid>
         """
 
-    /// 一个通道的四条曲线;`opacity` 是选区内的不透明度,选区外再打四折。
-    private static func curveXAML(name: String, brush: String, opacity: Double) -> String {
+    /// 一个通道的四条曲线,连同装它们的 Grid;`color` 是 Fill / Stroke 的属性值,`opacity` 是选区内的不透明度,选区外再打四折。
+    private static func curveXAML(name: String, color: String, opacity: Double) -> String {
         """
-                <Polygon Name="\(name)Area" Fill="{ThemeResource \(brush)}" Opacity="\(opacity * 0.4)" />
-                <Polygon Name="\(name)AreaInRange" Fill="{ThemeResource \(brush)}" Opacity="\(opacity)" />
-                <Polyline Name="\(name)Line" Stroke="{ThemeResource \(brush)}" StrokeThickness="1" Opacity="\(opacity * 0.4)" />
-                <Polyline Name="\(name)LineInRange" Stroke="{ThemeResource \(brush)}" StrokeThickness="1" Opacity="\(opacity)" />
+                <Grid Name="\(name)">
+                    <Polygon Name="\(name)Area" Fill="\(color)" Opacity="\(opacity * 0.4)" />
+                    <Polygon Name="\(name)AreaInRange" Fill="\(color)" Opacity="\(opacity)" />
+                    <Polyline Name="\(name)Line" Stroke="\(color)" StrokeThickness="1" Opacity="\(opacity * 0.4)" />
+                    <Polyline Name="\(name)LineInRange" Stroke="\(color)" StrokeThickness="1" Opacity="\(opacity)" />
+                </Grid>
         """
     }
 }
